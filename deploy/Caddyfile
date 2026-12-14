@@ -1,35 +1,31 @@
-(metakip_static) {
-    # Static files and SPA fallback — catch-all
-    handle {
-        root * /var/www/metakip/packages/web/dist
+(metakip_app_security_headers) {
+    header {
+        X-Frame-Options "SAMEORIGIN"
+        X-Content-Type-Options "nosniff"
+        Referrer-Policy "strict-origin-when-cross-origin"
+    }
+}
 
-        # Cache hashed assets for 1 year
-        @hashedAssets {
-            path_regexp hashed ^/assets/.*-[a-zA-Z0-9]{8,}\.(js|css|woff2?|ttf|png|jpg|jpeg|gif|webp|svg|ico)$
-        }
-        header @hashedAssets Cache-Control "public, max-age=31536000, immutable"
+(metakip_share_response) {
+    import metakip_app_security_headers
+    header {
+        Cache-Control "no-store"
+        X-Robots-Tag "noindex, nofollow"
+    }
+    encode gzip
+}
 
-        # Never cache HTML
-        @htmlFiles {
-            path *.html
-        }
-        header @htmlFiles Cache-Control "no-cache, no-store, must-revalidate"
-
-        try_files {path} /index.html
-        file_server
-
-        # Security headers
-        header {
-            X-Frame-Options "SAMEORIGIN"
-            X-Content-Type-Options "nosniff"
-            Referrer-Policy "strict-origin-when-cross-origin"
-        }
-
-        encode gzip
+(metakip_share_shell) {
+    rewrite * /index.html
+    file_server {
+        # In handle_errors the file server would otherwise inherit the proxy error status.
+        status 200
     }
 }
 
 app.metakip.com {
+    root * /var/www/metakip/packages/web/dist
+
     # Preserve links created before the app moved to the subdomain root.
     redir /app / permanent
     handle_path /app/* {
@@ -53,7 +49,61 @@ app.metakip.com {
         }
     }
 
-    import metakip_static
+    # Shared entity URLs need metadata in the initial HTML, not just in React.
+    @sharePreview {
+        method GET HEAD
+        path_regexp sharePreview (?i)^/(?P<folderPrefix>folder/)?[^/]*(?P<id>[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/?$
+    }
+    handle @sharePreview {
+        import metakip_share_response
+        reverse_proxy localhost:3001 {
+            rewrite /api/share-preview/{re.sharePreview.folderPrefix}{re.sharePreview.id}
+            header_up -Cookie
+            header_up -Authorization
+            transport http {
+                dial_timeout 1s
+                response_header_timeout 2s
+            }
+            @publicTitle {
+                status 204
+                header X-Metakip-Preview-Title *
+            }
+            handle_response @publicTitle {
+                header Content-Type "text/html; charset=utf-8"
+                templates
+                # Only this template is evaluated; readFile returns the Vite shell as data.
+                respond `{{- $title := placeholder "http.reverse_proxy.header.X-Metakip-Preview-Title" | b64dec | html -}}
+                    {{- readFile "/index.html"
+                        | replace "property=\"og:title\" content=\"Metakip\"" (printf "property=\"og:title\" content=\"%s\"" $title)
+                        | replace "name=\"twitter:title\" content=\"Metakip\"" (printf "name=\"twitter:title\" content=\"%s\"" $title) -}}`
+            }
+            handle_response {
+                import metakip_share_shell
+            }
+        }
+    }
+
+    # A dial failure or timeout has no upstream response for handle_response to match.
+    handle_errors {
+        handle @sharePreview {
+            import metakip_share_response
+            import metakip_share_shell
+        }
+    }
+
+    # Static files and SPA fallback — catch-all
+    handle {
+        @hashedAssets path_regexp hashed ^/assets/.*-[a-zA-Z0-9]{8,}\.(js|css|woff2?|ttf|png|jpg|jpeg|gif|webp|svg|ico)$
+        header @hashedAssets Cache-Control "public, max-age=31536000, immutable"
+
+        @htmlFiles path *.html
+        header @htmlFiles Cache-Control "no-cache, no-store, must-revalidate"
+
+        import metakip_app_security_headers
+        try_files {path} /index.html
+        encode gzip
+        file_server
+    }
 }
 
 mcp.metakip.com {

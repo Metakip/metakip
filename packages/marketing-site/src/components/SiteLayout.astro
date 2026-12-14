@@ -49,6 +49,10 @@ const serializeStructuredData = (data: Record<string, unknown>): string => {
 };
 // biome-ignore lint/correctness/noUnusedVariables: Used by the Astro template below.
 const structuredDataJson = structuredData ? serializeStructuredData(structuredData) : undefined;
+// biome-ignore lint/correctness/noUnusedVariables: Used by the Astro template below.
+const socialImageUrl = `${SITE_ORIGIN}/metakip-og.png`;
+// biome-ignore lint/correctness/noUnusedVariables: Used by the Astro template below.
+const socialImageAlt = 'Metakip — A shared knowledge base for humans and agents';
 ---
 
 <!doctype html>
@@ -64,9 +68,16 @@ const structuredDataJson = structuredData ? serializeStructuredData(structuredDa
         <meta property="og:url" content={url} />
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content="Metakip" />
-        <meta name="twitter:card" content="summary" />
+        <meta property="og:image" content={socialImageUrl} />
+        <meta property="og:image:type" content="image/png" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content={socialImageAlt} />
+        <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content={title} />
         <meta name="twitter:description" content={description} />
+        <meta name="twitter:image" content={socialImageUrl} />
+        <meta name="twitter:image:alt" content={socialImageAlt} />
         {noIndex && <meta name="robots" content="noindex, nofollow" />}
         <link rel="canonical" href={url} />
         {markdownUrl && (
