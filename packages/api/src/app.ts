@@ -8,6 +8,7 @@ import { timing } from 'hono/timing';
 import { auth } from './auth';
 import { v1ErrorResponse, v1NotFound } from './middleware/v1Errors';
 import { authRoutes } from './routes';
+import appPreviewRoute from './routes/appPreview';
 import backlinksRoute from './routes/backlinks';
 import bulkRemovalRoute from './routes/bulk-removal';
 import collaboratorDisplayRoute from './routes/collaborators';
@@ -92,6 +93,8 @@ export async function createApp() {
   app.get('/api/health', (c) => {
     return c.json({ status: 'ok', timestamp: Date.now() });
   });
+
+  app.route('/api/share-preview', appPreviewRoute);
 
   // Better Auth's MCP plugin serves protected-resource metadata at the
   // resource-server well-known root rather than under /api/auth.

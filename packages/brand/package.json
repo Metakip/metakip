@@ -4,6 +4,8 @@
   "private": true,
   "description": "Metakip brand assets and foundational design tokens",
   "exports": {
+    "./assets/fonts/Inter-SemiBold.ttf": "./assets/fonts/Inter-SemiBold.ttf",
+    "./assets/logos/metakip.svg": "./assets/logos/metakip.svg",
     "./colors.css": "./colors.css",
     "./fonts.css": "./fonts.css"
   },
