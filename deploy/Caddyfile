@@ -16,11 +16,32 @@
 }
 
 (metakip_share_shell) {
-    rewrite * /index.html
-    file_server {
-        # In handle_errors the file server would otherwise inherit the proxy error status.
-        status 200
-    }
+    header Content-Type "text/html; charset=utf-8"
+    templates
+    # Only this template is evaluated; readFile returns the Vite shell as data.
+    respond `{{- $title := placeholder "http.vars.share_title" | b64dec | html -}}
+        {{- $image := "https://app.metakip.com/icon-light-512.png" -}}
+        {{- $width := "512" -}}
+        {{- $height := "512" -}}
+        {{- $card := "summary" -}}
+        {{- if $title -}}
+            {{- $image = printf "https://app.metakip.com/api/share-preview/%s%s/image.png" (placeholder "http.regexp.sharePreview.folderPrefix") (placeholder "http.regexp.sharePreview.id") -}}
+            {{- $width = "1200" -}}
+            {{- $height = "630" -}}
+            {{- $card = "summary_large_image" -}}
+        {{- else -}}
+            {{- $title = "Metakip" -}}
+        {{- end -}}
+        {{- readFile "/index.html"
+            | replace "<meta property=\"og:description\" content=\"A shared knowledge base for humans and agents\" />" ""
+            | replace "<meta name=\"twitter:description\" content=\"A shared knowledge base for humans and agents\" />" ""
+            | replace "https://metakip.com/metakip-og.png" $image
+            | replace "property=\"og:image:width\" content=\"1200\"" (printf "property=\"og:image:width\" content=\"%s\"" $width)
+            | replace "property=\"og:image:height\" content=\"630\"" (printf "property=\"og:image:height\" content=\"%s\"" $height)
+            | replace "name=\"twitter:card\" content=\"summary_large_image\"" (printf "name=\"twitter:card\" content=\"%s\"" $card)
+            | replace "Metakip — A shared knowledge base for humans and agents" $title
+            | replace "property=\"og:title\" content=\"Metakip\"" (printf "property=\"og:title\" content=\"%s\"" $title)
+            | replace "name=\"twitter:title\" content=\"Metakip\"" (printf "name=\"twitter:title\" content=\"%s\"" $title) -}}` 200
 }
 
 app.metakip.com {
@@ -69,13 +90,8 @@ app.metakip.com {
                 header X-Metakip-Preview-Title *
             }
             handle_response @publicTitle {
-                header Content-Type "text/html; charset=utf-8"
-                templates
-                # Only this template is evaluated; readFile returns the Vite shell as data.
-                respond `{{- $title := placeholder "http.reverse_proxy.header.X-Metakip-Preview-Title" | b64dec | html -}}
-                    {{- readFile "/index.html"
-                        | replace "property=\"og:title\" content=\"Metakip\"" (printf "property=\"og:title\" content=\"%s\"" $title)
-                        | replace "name=\"twitter:title\" content=\"Metakip\"" (printf "name=\"twitter:title\" content=\"%s\"" $title) -}}`
+                vars share_title {http.reverse_proxy.header.X-Metakip-Preview-Title}
+                import metakip_share_shell
             }
             handle_response {
                 import metakip_share_shell

@@ -8,6 +8,7 @@ WORKDIR /app
 COPY pnpm-workspace.yaml package.json pnpm-lock.yaml ./
 COPY patches patches
 COPY packages/shared/package.json packages/shared/package.json
+COPY packages/brand/package.json packages/brand/package.json
 COPY packages/api/package.json packages/api/package.json
 
 # Install ONLY api + shared deps, production-only (prunes devDependencies)
@@ -19,6 +20,7 @@ WORKDIR /app
 COPY pnpm-workspace.yaml package.json pnpm-lock.yaml ./
 COPY patches patches
 COPY packages/shared/package.json packages/shared/package.json
+COPY packages/brand/package.json packages/brand/package.json
 COPY packages/api/package.json packages/api/package.json
 RUN pnpm install --frozen-lockfile --filter @metakip/api --filter @metakip/shared
 
@@ -47,9 +49,13 @@ COPY --from=build /app/packages/shared/dist ./packages/shared/dist
 COPY --from=build /app/packages/shared/package.json ./packages/shared/package.json
 COPY --from=build /app/packages/api/dist ./packages/api/dist
 COPY --from=build /app/packages/api/package.json ./packages/api/package.json
+COPY packages/brand/package.json ./packages/brand/package.json
+COPY packages/brand/assets/fonts/Inter-SemiBold.ttf ./packages/brand/assets/fonts/Inter-SemiBold.ttf
+COPY packages/brand/assets/logos/metakip.svg ./packages/brand/assets/logos/metakip.svg
 
 # Install dumb-init for proper signal handling (PID 1 problem)
-RUN apt-get update && apt-get install -y --no-install-recommends dumb-init && \
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    dumb-init fonts-noto-core fonts-noto-cjk fonts-noto-color-emoji && \
     apt-get clean && rm -rf /var/lib/apt/lists/*
 
 EXPOSE 3001

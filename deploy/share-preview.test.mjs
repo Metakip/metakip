@@ -35,6 +35,16 @@ test('Caddy enriches the live app shell without depending on the preview API', a
   const index = await readFile(new URL('../packages/web/index.html', import.meta.url), 'utf8');
   const shell = (asset) =>
     index.replace('</head>', `<script type="module" src="/assets/${asset}.js"></script></head>`);
+  const fallback = shell('old-build')
+    .replace(/<meta (?:property="og|name="twitter):description"[^>]*>/g, '')
+    .replaceAll('https://metakip.com/metakip-og.png', 'https://app.metakip.com/icon-light-512.png')
+    .replace('property="og:image:width" content="1200"', 'property="og:image:width" content="512"')
+    .replace('property="og:image:height" content="630"', 'property="og:image:height" content="512"')
+    .replace(
+      'name="twitter:card" content="summary_large_image"',
+      'name="twitter:card" content="summary"',
+    )
+    .replaceAll('Metakip — A shared knowledge base for humans and agents', 'Metakip');
   for (const [root, asset] of [
     [dist, 'old-build'],
     [next, 'new-build'],
@@ -114,6 +124,12 @@ test('Caddy enriches the live app shell without depending on the preview API', a
     });
     assert.ok(html.includes(`property="og:title" content="${escapedTitle}"`));
     assert.ok(html.includes(`name="twitter:title" content="${escapedTitle}"`));
+    assert.ok(
+      html.includes(
+        `property="og:image" content="https://app.metakip.com/api/share-preview/FOLDER/${uuid.toUpperCase()}/image.png"`,
+      ),
+    );
+    assert.ok(!html.includes('A shared knowledge base for humans and agents'));
     assert.equal(lastRequest.url, `/api/share-preview/FOLDER/${uuid.toUpperCase()}`);
     assert.equal(lastRequest.headers.cookie, undefined);
     assert.equal(lastRequest.headers.authorization, undefined);
@@ -134,13 +150,16 @@ test('Caddy enriches the live app shell without depending on the preview API', a
     assert.equal(await (await request('/assets/old-build.js')).text(), '// old-build');
   });
 
-  await t.test('uses the unmodified shell when metadata is absent or lookup fails', async () => {
-    for (preview of [204, 404, 500, 'timeout']) {
-      assert.equal(await getShareHtml(pagePath), shell('old-build'));
-    }
-    await close(upstream);
-    assert.equal(await getShareHtml(folderPath), shell('old-build'));
-    assert.equal(await getShareHtml(pagePath, { method: 'HEAD' }), '');
-    assert.equal((await request('/api/health')).status, 502);
-  });
+  await t.test(
+    'uses the generic preview without the tagline when metadata is absent or lookup fails',
+    async () => {
+      for (preview of [204, 404, 500, 'timeout']) {
+        assert.equal(await getShareHtml(pagePath), fallback);
+      }
+      await close(upstream);
+      assert.equal(await getShareHtml(folderPath), fallback);
+      assert.equal(await getShareHtml(pagePath, { method: 'HEAD' }), '');
+      assert.equal((await request('/api/health')).status, 502);
+    },
+  );
 });

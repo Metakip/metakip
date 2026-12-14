@@ -96,6 +96,9 @@ importers:
       '@logtape/logtape':
         specifier: ^2.0.5
         version: 2.0.5
+      '@metakip/brand':
+        specifier: workspace:*
+        version: link:../brand
       '@metakip/shared':
         specifier: workspace:*
         version: link:../shared
@@ -132,6 +135,9 @@ importers:
       remark-math:
         specifier: ^6.0.0
         version: 6.0.0
+      sharp:
+        specifier: ^0.35.3
+        version: 0.35.3(@types/node@25.3.0)
       yjs:
         specifier: 13.6.29
         version: 13.6.29

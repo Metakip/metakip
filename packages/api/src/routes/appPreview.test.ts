@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../app';
 import { testQuery } from '../db/testQuery';
@@ -54,9 +55,35 @@ describe('app share preview metadata', () => {
     await testQuery("update pages set public_permission = 'view' where id = $1", [page.id]);
 
     await expectPreview(await getPreview(path), 'Shared page');
+    expect((await getPreview(`${path}/image.png`)).status).toBe(200);
 
     await testQuery('update pages set public_permission = null where id = $1', [page.id]);
     await expectPreview(await getPreview(path));
+    expect((await getPreview(`${path}/image.png`, { method: 'HEAD' })).status).toBe(404);
+  });
+
+  it('renders distinct full-size PNGs for public pages and folders', async () => {
+    const owner = await createTestUser();
+    const folder = await createTestFolder(owner.id, { name: 'Research <&> notes', icon: '📚' });
+    const page = await createTestPage(owner.id, { parentId: folder.id, title: 'Field notes' });
+    await testQuery("update folders set public_permission = 'view' where id = $1", [folder.id]);
+
+    const folderImage = await getPreview(`/FOLDER/${folder.id}/image.png`);
+    const pageImage = await getPreview(`/${page.id}/image.png`);
+    const images: Buffer[] = [];
+    for (const response of [folderImage, pageImage]) {
+      expect(response.status).toBe(200);
+      expect(response.headers.get('Content-Type')).toBe('image/png');
+      expect(response.headers.get('Cache-Control')).toBe('no-store');
+      const png = Buffer.from(await response.arrayBuffer());
+      expect(await sharp(png).metadata()).toMatchObject({
+        format: 'png',
+        width: 1200,
+        height: 630,
+      });
+      images.push(png);
+    }
+    expect(images[0]).not.toEqual(images[1]);
   });
 
   it('omits deleted or missing titles', async () => {

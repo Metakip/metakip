@@ -22,6 +22,7 @@
     "uploads:migrate-to-r2": "tsx src/scripts/migrateUploadsToR2.ts"
   },
   "dependencies": {
+    "@metakip/brand": "workspace:*",
     "@better-auth/core": "^1.7.2",
     "@better-auth/cimd": "1.7.2",
     "@better-auth/mcp": "^1.7.2",
@@ -42,6 +43,7 @@
     "remark": "^15.0.1",
     "remark-gfm": "^4.0.1",
     "remark-math": "^6.0.0",
+    "sharp": "^0.35.3",
     "yjs": "^13.6.29",
     "zod": "^4.3.6"
   },
