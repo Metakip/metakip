@@ -156,8 +156,11 @@ export function pasteCodeBlockText(view: EditorView, text: string): boolean {
   if (state.readOnly || !block) return false;
   const { from, to } = state.selection.main;
   const insert = text.replace(/\r\n?/g, '\n').replace(/\n/g, `\n${block.prefix}`);
+  // Only the two joined lines and the inserted text can form a new fence.
   const body =
-    state.sliceDoc(block.contentFrom, from) + insert + state.sliceDoc(to, block.contentTo);
+    state.sliceDoc(state.doc.lineAt(from).from, from) +
+    insert +
+    state.sliceDoc(to, state.doc.lineAt(to).to);
   let length = block.fence.length;
   for (const run of body.matchAll(block.fence.startsWith('`') ? /`+/g : /~+/g))
     length = Math.max(length, run[0].length + 1);
