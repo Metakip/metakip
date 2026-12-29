@@ -15,19 +15,14 @@ export default defineConfig(({ mode }) => {
     envDir: monorepoRoot,
     plugins: [stylex.vite(stylexOptions), react(), copyEmojiData(), appFaviconAssets()],
     build: {
-      rollupOptions: {
+      rolldownOptions: {
         output: {
-          manualChunks: (id) => {
-            if (id.includes('node_modules')) {
-              if (id.includes('katex')) return 'editor';
-              if (id.includes('yjs') || id.includes('@hocuspocus')) {
-                return 'collab';
-              }
-
-              if (id.includes('react') || id.includes('react-dom')) {
-                return 'react';
-              }
-            }
+          codeSplitting: {
+            groups: [
+              { name: 'editor', test: /node_modules\/katex\// },
+              { name: 'collab', test: /node_modules\/(yjs|@hocuspocus)\// },
+              { name: 'react', test: /node_modules\/react(-dom)?\// },
+            ],
           },
         },
       },

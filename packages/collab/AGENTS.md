@@ -9,6 +9,7 @@ Does not serve HTTP. Port 1234 for WebSocket only.
 ### Authentication Token Priority
 
 Session tokens checked in this order:
+
 1. URL parameter `?token=`
 2. `Authorization: Bearer <token>` header
 3. `better-auth.session_token` cookie
@@ -32,7 +33,7 @@ Session tokens checked in this order:
 
 ### Hocuspocus Lifecycle Hooks
 
-- `@hocuspocus/server` is pinned to 4.6.0 and extended by the checked-in pnpm
+- `@hocuspocus/server` is pinned to 4.11.0 and extended by the checked-in pnpm
   patch under `patches/`.
 - The package patch provides the small set of v4 compatibility hooks required
   by the collaboration adapter.

@@ -1,21 +1,45 @@
 packages:
-  - 'packages/*'
-  - 'docs'
-  - 'e2e'
+  - "packages/*"
+  - "docs"
+  - "e2e"
 
 overrides:
-  yjs: 13.6.29
-  '@codemirror/commands': 6.11.0
-  '@codemirror/language': 6.12.4
-  '@codemirror/state': 6.7.2
-  '@codemirror/view': 6.43.10
+  better-call: 1.4.9
+  yjs: 13.6.33
+  "@codemirror/commands": 6.11.2
+  "@codemirror/language": 6.13.1
+  "@codemirror/state": 6.7.6
+  "@codemirror/view": 6.44.5
 
 allowBuilds:
   esbuild: true
-  '@playwright/test': true
-  '@biomejs/biome': false
+  "@playwright/test": true
+  "@biomejs/biome": false
 
 patchedDependencies:
-  '@hocuspocus/server@4.6.0': patches/@hocuspocus__server@4.6.0.patch
-  '@better-auth/cimd@1.7.2': patches/@better-auth__cimd@1.7.2.patch
-  '@better-auth/oauth-provider@1.7.2': patches/@better-auth__oauth-provider@1.7.2.patch
+  "@hocuspocus/server@4.11.0": patches/@hocuspocus__server@4.11.0.patch
+
+# Exact versions from the workspace upgrade still inside pnpm's 24-hour window.
+# Remove this list after 2026-12-30 04:14 UTC (marked@18.4.5 is the last to age in).
+minimumReleaseAgeExclude:
+  - "@astrojs/runtime@0.1.6"
+  - "@astrojs/vite-plugin-astro@0.1.9"
+  - "@aws-sdk/checksums@3.1003.1"
+  - "@aws-sdk/client-s3@3.1198.0"
+  - "@aws-sdk/core@3.982.3"
+  - "@aws-sdk/credential-provider-env@3.972.92"
+  - "@aws-sdk/credential-provider-http@3.973.3"
+  - "@aws-sdk/credential-provider-ini@3.974.3"
+  - "@aws-sdk/credential-provider-login@3.973.3"
+  - "@aws-sdk/credential-provider-node@3.973.3"
+  - "@aws-sdk/credential-provider-process@3.972.92"
+  - "@aws-sdk/credential-provider-sso@3.974.3"
+  - "@aws-sdk/credential-provider-web-identity@3.973.3"
+  - "@aws-sdk/middleware-sdk-s3@3.972.100"
+  - "@aws-sdk/nested-clients@3.998.11"
+  - "@aws-sdk/signature-v4-multi-region@3.996.54"
+  - "@aws-sdk/token-providers@3.1198.0"
+  - "@aws-sdk/types@3.975.3"
+  - "@aws-sdk/xml-builder@3.972.46"
+  - astro@7.5.4
+  - marked@18.4.5

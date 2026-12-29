@@ -42,6 +42,7 @@ export default defineConfig({
           name: 'integration',
           include: ['src/**/*.test.ts'],
           exclude: ['src/**/*.unit.test.ts'],
+          benchmark: { include: ['src/**/*.bench.ts'] },
           pool: 'threads',
           isolate: true,
           fileParallelism: false,

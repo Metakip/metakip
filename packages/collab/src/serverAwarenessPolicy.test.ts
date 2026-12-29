@@ -752,7 +752,7 @@ describe('collab server awareness policy', () => {
     const attackers: HocuspocusProvider[] = [];
 
     const sendAdversarialAwareness = async (
-      createMessage: (attackerDocument: Y.Doc) => Uint8Array,
+      createMessage: (attackerDocument: Y.Doc) => Uint8Array<ArrayBuffer>,
     ): Promise<void> => {
       const attackerDocument = new Y.Doc();
       const closed = vi.fn();

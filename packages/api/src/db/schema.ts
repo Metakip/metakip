@@ -60,7 +60,8 @@ export const accounts = pgTable(
     id: text('id').default(sql`gen_random_uuid()::text`).primaryKey(),
     accountId: text('account_id').notNull(),
     providerId: text('provider_id').notNull(),
-    issuer: text('issuer').notNull(),
+    // Retain issuer values from Better Auth 1.7.0–1.7.2 for existing accounts.
+    issuer: text('issuer'),
     userId: uuid('user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
@@ -75,8 +76,8 @@ export const accounts = pgTable(
     updatedAt: timestamp('updated_at').notNull(),
   },
   (table) => ({
-    issuerAccountUnique: unique('accounts_issuer_account_id_unique').on(
-      table.issuer,
+    providerAccountUnique: unique('accounts_provider_account_id_unique').on(
+      table.providerId,
       table.accountId,
     ),
   }),

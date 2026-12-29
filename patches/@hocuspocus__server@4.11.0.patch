@@ -1,48 +1,34 @@
 diff --git a/dist/hocuspocus-server.cjs b/dist/hocuspocus-server.cjs
-index 39719e3..dfd1388 100644
+index c80790f92fdc89cc2da6fa0e23d9e62e8e617689..d89def8fe8267a3559786bce53accb7089b333b6 100644
 --- a/dist/hocuspocus-server.cjs
 +++ b/dist/hocuspocus-server.cjs
-@@ -229,17 +229,37 @@ var MessageReceiver = class {
- 					source: "connection",
- 					connection
+@@ -287,7 +287,7 @@ var MessageReceiver = class {
  				} : this.defaultTransactionOrigin ?? { source: "local" };
-+				const awarenessClientIds = new Set();
-+				const awarenessClientClocks = new Map();
-+				const awarenessDecoder = lib0_decoding.createDecoder(update);
-+				const awarenessClientCount = lib0_decoding.readVarUint(awarenessDecoder);
-+				for (let index = 0; index < awarenessClientCount; index++) {
-+					const clientId = lib0_decoding.readVarUint(awarenessDecoder);
-+					const clock = lib0_decoding.readVarUint(awarenessDecoder);
-+					awarenessClientIds.add(clientId);
-+					awarenessClientClocks.set(clientId, clock);
-+					lib0_decoding.readVarString(awarenessDecoder);
-+				}
- 				const scratchDoc = new yjs.Doc();
- 				const scratch = new y_protocols_awareness.Awareness(scratchDoc);
-+				scratch.setLocalState(null);
-+				for (const [clientId, clock] of awarenessClientClocks) {
-+					scratch.meta.set(clientId, { clock: clock - 1, lastUpdated: 0 });
-+				}
- 				try {
- 					(0, y_protocols_awareness.applyAwarenessUpdate)(scratch, update, null);
- 					await document.callbacks.beforeHandleAwareness(document, scratch.getStates(), origin);
--					update = (0, y_protocols_awareness.encodeAwarenessUpdate)(scratch, [...scratch.getStates().keys()]);
-+					for (const clientId of scratch.getStates().keys()) {
-+						if (!awarenessClientIds.has(clientId)) throw new Error("Awareness hooks cannot add client IDs");
-+					}
-+					update = (0, y_protocols_awareness.encodeAwarenessUpdate)(scratch, [...awarenessClientIds]);
- 				} finally {
- 					scratch.destroy();
- 					scratchDoc.destroy();
+ 				const hookActive = document.callbacks.isBeforeHandleAwarenessActive?.() ?? true;
+ 				if (!hookActive && !needsScratchAwareness(update)) {
+-					(0, y_protocols_awareness.applyAwarenessUpdate)(document.awareness, (0, y_protocols_awareness.modifyAwarenessUpdate)(update, (state) => state || null), origin);
++					await this.applyWithLifecycleHook(connection, () => (0, y_protocols_awareness.applyAwarenessUpdate)(document.awareness, (0, y_protocols_awareness.modifyAwarenessUpdate)(update, (state) => state || null), origin));
+ 					break;
  				}
--				(0, y_protocols_awareness.applyAwarenessUpdate)(document.awareness, update, origin);
-+				await this.applyWithLifecycleHook(connection, () => {
-+					(0, y_protocols_awareness.applyAwarenessUpdate)(document.awareness, update, origin);
-+				});
+ 				const scratch = getScratchAwareness();
+@@ -299,6 +299,7 @@ var MessageReceiver = class {
+ 					(0, y_protocols_awareness.applyAwarenessUpdate)(scratch, update, null);
+ 					const removedClients = new Set(Array.from(meta.keys()).filter((clientId) => !states.has(clientId)));
+ 					if (hookActive) await document.callbacks.beforeHandleAwareness(document, states, origin, removedClients);
++					for (const id of [...states.keys(), ...removedClients]) if (!meta.has(id)) throw new Error("Awareness hooks cannot add client IDs");
+ 					scratch.meta = meta;
+ 					update = (0, y_protocols_awareness.encodeAwarenessUpdate)(scratch, [...new Set([...states.keys(), ...removedClients])], states);
+ 				} finally {
+@@ -307,7 +308,7 @@ var MessageReceiver = class {
+ 				}
+ 				const result = applicable(update);
+ 				if (result === null) break;
+-				(0, y_protocols_awareness.applyAwarenessUpdate)(document.awareness, result, origin);
++				await this.applyWithLifecycleHook(connection, () => (0, y_protocols_awareness.applyAwarenessUpdate)(document.awareness, result, origin));
  				break;
  			}
  			case MessageType.QueryAwareness:
-@@ -278,8 +298,16 @@ var MessageReceiver = class {
+@@ -346,10 +347,13 @@ var MessageReceiver = class {
  	async readSyncMessage(message, document, connection, reply, requestFirstSync = true) {
  		const type = message.readVarUint();
  		const messageAddress = connection?.messageAddress ?? document.name;
@@ -50,21 +36,17 @@ index 39719e3..dfd1388 100644
 -			type,
 -			payload: message.peekVarUint8Array()
 -		});
--		switch (type) {
 +		if (connection) try {
-+			await connection.callbacks.beforeSync(connection, {
-+				type,
-+				payload: message.peekVarUint8Array()
-+			});
++			await connection.callbacks.beforeSync(connection, { type, payload: message.peekVarUint8Array() });
 +		} catch (error) {
-+			await this.applyWithLifecycleHook(connection, () => {
-+				throw error;
-+			});
++			await this.applyWithLifecycleHook(connection, () => { throw error; });
 +			throw error;
 +		}
 +		await this.applyWithLifecycleHook(connection, () => {
-+			switch (type) {
-@@ -322,9 +343,18 @@ var MessageReceiver = class {
+ 		switch (type) {
+ 			case y_protocols_sync.messageYjsSyncStep1:
+ 				(0, y_protocols_sync.readSyncStep1)(message.decoder, message.encoder, document);
+@@ -390,9 +394,18 @@ var MessageReceiver = class {
  				if (connection) connection.send(new OutgoingMessage(messageAddress).writeSyncStatus(true).toUint8Array());
  				break;
  			default: throw new Error(`Received a message with an unknown type: ${type}`);
@@ -84,7 +66,7 @@ index 39719e3..dfd1388 100644
  	applyQueryAwarenessMessage(document, connection, reply) {
  		const message = new OutgoingMessage(connection?.messageAddress ?? document.name).createAwarenessUpdateMessage(document.awareness);
  		if (reply) reply(message.toUint8Array());
-@@ -344,7 +363,7 @@ var Connection = class {
+@@ -412,7 +425,7 @@ var Connection = class {
  	/**
  	* Constructor.
  	*/
@@ -93,7 +75,7 @@ index 39719e3..dfd1388 100644
  		this.callbacks = {
  			onClose: [(document, event) => {}],
  			beforeHandleMessage: (connection, update) => Promise.resolve(),
-@@ -363,8 +382,9 @@ var Connection = class {
+@@ -431,8 +444,9 @@ var Connection = class {
  		this.readOnly = readOnly;
  		this.sessionId = sessionId ?? null;
  		this.providerVersion = providerVersion ?? null;
@@ -104,7 +86,7 @@ index 39719e3..dfd1388 100644
  	}
  	/**
  	* Set a callback that will be triggered when the connection is closed
-@@ -418,6 +438,7 @@ var Connection = class {
+@@ -486,6 +500,7 @@ var Connection = class {
  	* Send the given message
  	*/
  	send(message) {
@@ -112,7 +94,7 @@ index 39719e3..dfd1388 100644
  		if (this.webSocket.readyState === _hocuspocus_common.WsReadyStates.Closing || this.webSocket.readyState === _hocuspocus_common.WsReadyStates.Closed) {
  			this.close();
  			return;
-@@ -446,17 +467,21 @@ var Connection = class {
+@@ -514,17 +529,21 @@ var Connection = class {
  	* Graceful wrapper around the WebSocket close method.
  	*/
  	close(event) {
@@ -142,7 +124,7 @@ index 39719e3..dfd1388 100644
  	*/
  	sendCurrentAwareness() {
  		if (!this.document.hasAwarenessStates()) return;
-@@ -1081,7 +1107,7 @@ var ClientConnection = class {
+@@ -1185,7 +1204,7 @@ var ClientConnection = class {
  	* Create a new connection by the given request and document
  	*/
  	createConnection(connection, document, hookPayload, sessionId, providerVersion) {
@@ -151,68 +133,45 @@ index 39719e3..dfd1388 100644
  		instance.onClose(async (document, event) => {
  			await instance.waitForPendingMessages();
  			const disconnectHookPayload = {
-@@ -1407,7 +1433,8 @@ var Hocuspocus = class {
+@@ -1576,6 +1595,7 @@ var Hocuspocus = class {
+ 	handleConnection(incoming, request, defaultContext = {}) {
+ 		const clientConnection = new ClientConnection(incoming, request, this, this.hooks.bind(this), {
  			timeout: this.configuration.timeout,
++			lifecycleHooks: this.configuration.lifecycleHooks,
+ 			authenticationTimeout: this.configuration.authenticationTimeout,
  			maxUnauthenticatedQueueSize: this.configuration.maxUnauthenticatedQueueSize,
  			maxUnauthenticatedQueueMessages: this.configuration.maxUnauthenticatedQueueMessages,
--			maxPendingDocuments: this.configuration.maxPendingDocuments
-+			maxPendingDocuments: this.configuration.maxPendingDocuments,
-+			lifecycleHooks: this.configuration.lifecycleHooks
- 		}, defaultContext);
- 		clientConnection.onClose((document, hookPayload) => {
- 			if (document.getConnectionsCount() > 0) return;
-@@ -5838,4 +5865,4 @@ exports.defaultServerConfiguration = defaultServerConfiguration;
- exports.isTransactionOrigin = isTransactionOrigin;
- exports.shouldSkipStoreHooks = shouldSkipStoreHooks;
- exports.useDebounce = useDebounce;
--//# sourceMappingURL=hocuspocus-server.cjs.map
-\ No newline at end of file
-+//# sourceMappingURL=hocuspocus-server.cjs.map
 diff --git a/dist/hocuspocus-server.esm.js b/dist/hocuspocus-server.esm.js
-index 0fce8e2..ca53ba5 100644
+index 268cc585f91a46271d68128f2cae61446a9aa4dd..40eb57af3993d54a2ea43d028d26147f10a4b70a 100644
 --- a/dist/hocuspocus-server.esm.js
 +++ b/dist/hocuspocus-server.esm.js
-@@ -199,17 +199,37 @@ var MessageReceiver = class {
- 					source: "connection",
- 					connection
+@@ -257,7 +257,7 @@ var MessageReceiver = class {
  				} : this.defaultTransactionOrigin ?? { source: "local" };
-+				const awarenessClientIds = new Set();
-+				const awarenessClientClocks = new Map();
-+				const awarenessDecoder = decoding.createDecoder(update);
-+				const awarenessClientCount = decoding.readVarUint(awarenessDecoder);
-+				for (let index = 0; index < awarenessClientCount; index++) {
-+					const clientId = decoding.readVarUint(awarenessDecoder);
-+					const clock = decoding.readVarUint(awarenessDecoder);
-+					awarenessClientIds.add(clientId);
-+					awarenessClientClocks.set(clientId, clock);
-+					decoding.readVarString(awarenessDecoder);
-+				}
- 				const scratchDoc = new Y.Doc();
- 				const scratch = new Awareness(scratchDoc);
-+				scratch.setLocalState(null);
-+				for (const [clientId, clock] of awarenessClientClocks) {
-+					scratch.meta.set(clientId, { clock: clock - 1, lastUpdated: 0 });
-+				}
- 				try {
- 					applyAwarenessUpdate(scratch, update, null);
- 					await document.callbacks.beforeHandleAwareness(document, scratch.getStates(), origin);
--					update = encodeAwarenessUpdate(scratch, [...scratch.getStates().keys()]);
-+					for (const clientId of scratch.getStates().keys()) {
-+						if (!awarenessClientIds.has(clientId)) throw new Error("Awareness hooks cannot add client IDs");
-+					}
-+					update = encodeAwarenessUpdate(scratch, [...awarenessClientIds]);
- 				} finally {
- 					scratch.destroy();
- 					scratchDoc.destroy();
+ 				const hookActive = document.callbacks.isBeforeHandleAwarenessActive?.() ?? true;
+ 				if (!hookActive && !needsScratchAwareness(update)) {
+-					applyAwarenessUpdate(document.awareness, modifyAwarenessUpdate(update, (state) => state || null), origin);
++					await this.applyWithLifecycleHook(connection, () => applyAwarenessUpdate(document.awareness, modifyAwarenessUpdate(update, (state) => state || null), origin));
+ 					break;
  				}
--				applyAwarenessUpdate(document.awareness, update, origin);
-+				await this.applyWithLifecycleHook(connection, () => {
-+					applyAwarenessUpdate(document.awareness, update, origin);
-+				});
+ 				const scratch = getScratchAwareness();
+@@ -269,6 +269,7 @@ var MessageReceiver = class {
+ 					applyAwarenessUpdate(scratch, update, null);
+ 					const removedClients = new Set(Array.from(meta.keys()).filter((clientId) => !states.has(clientId)));
+ 					if (hookActive) await document.callbacks.beforeHandleAwareness(document, states, origin, removedClients);
++					for (const id of [...states.keys(), ...removedClients]) if (!meta.has(id)) throw new Error("Awareness hooks cannot add client IDs");
+ 					scratch.meta = meta;
+ 					update = encodeAwarenessUpdate(scratch, [...new Set([...states.keys(), ...removedClients])], states);
+ 				} finally {
+@@ -277,7 +278,7 @@ var MessageReceiver = class {
+ 				}
+ 				const result = applicable(update);
+ 				if (result === null) break;
+-				applyAwarenessUpdate(document.awareness, result, origin);
++				await this.applyWithLifecycleHook(connection, () => applyAwarenessUpdate(document.awareness, result, origin));
  				break;
  			}
  			case MessageType.QueryAwareness:
-@@ -248,8 +268,16 @@ var MessageReceiver = class {
+@@ -316,10 +317,13 @@ var MessageReceiver = class {
  	async readSyncMessage(message, document, connection, reply, requestFirstSync = true) {
  		const type = message.readVarUint();
  		const messageAddress = connection?.messageAddress ?? document.name;
@@ -220,21 +179,17 @@ index 0fce8e2..ca53ba5 100644
 -			type,
 -			payload: message.peekVarUint8Array()
 -		});
--		switch (type) {
 +		if (connection) try {
-+			await connection.callbacks.beforeSync(connection, {
-+				type,
-+				payload: message.peekVarUint8Array()
-+			});
++			await connection.callbacks.beforeSync(connection, { type, payload: message.peekVarUint8Array() });
 +		} catch (error) {
-+			await this.applyWithLifecycleHook(connection, () => {
-+				throw error;
-+			});
++			await this.applyWithLifecycleHook(connection, () => { throw error; });
 +			throw error;
 +		}
 +		await this.applyWithLifecycleHook(connection, () => {
-+			switch (type) {
-@@ -292,9 +313,18 @@ var MessageReceiver = class {
+ 		switch (type) {
+ 			case messageYjsSyncStep1:
+ 				readSyncStep1(message.decoder, message.encoder, document);
+@@ -360,9 +364,18 @@ var MessageReceiver = class {
  				if (connection) connection.send(new OutgoingMessage(messageAddress).writeSyncStatus(true).toUint8Array());
  				break;
  			default: throw new Error(`Received a message with an unknown type: ${type}`);
@@ -254,7 +209,7 @@ index 0fce8e2..ca53ba5 100644
  	applyQueryAwarenessMessage(document, connection, reply) {
  		const message = new OutgoingMessage(connection?.messageAddress ?? document.name).createAwarenessUpdateMessage(document.awareness);
  		if (reply) reply(message.toUint8Array());
-@@ -314,7 +333,7 @@ var Connection = class {
+@@ -382,7 +395,7 @@ var Connection = class {
  	/**
  	* Constructor.
  	*/
@@ -263,7 +218,7 @@ index 0fce8e2..ca53ba5 100644
  		this.callbacks = {
  			onClose: [(document, event) => {}],
  			beforeHandleMessage: (connection, update) => Promise.resolve(),
-@@ -333,8 +352,9 @@ var Connection = class {
+@@ -401,8 +414,9 @@ var Connection = class {
  		this.readOnly = readOnly;
  		this.sessionId = sessionId ?? null;
  		this.providerVersion = providerVersion ?? null;
@@ -274,7 +229,7 @@ index 0fce8e2..ca53ba5 100644
  	}
  	/**
  	* Set a callback that will be triggered when the connection is closed
-@@ -388,6 +408,7 @@ var Connection = class {
+@@ -456,6 +470,7 @@ var Connection = class {
  	* Send the given message
  	*/
  	send(message) {
@@ -282,7 +237,7 @@ index 0fce8e2..ca53ba5 100644
  		if (this.webSocket.readyState === WsReadyStates.Closing || this.webSocket.readyState === WsReadyStates.Closed) {
  			this.close();
  			return;
-@@ -416,17 +437,21 @@ var Connection = class {
+@@ -484,17 +499,21 @@ var Connection = class {
  	* Graceful wrapper around the WebSocket close method.
  	*/
  	close(event) {
@@ -312,7 +267,7 @@ index 0fce8e2..ca53ba5 100644
  	*/
  	sendCurrentAwareness() {
  		if (!this.document.hasAwarenessStates()) return;
-@@ -1051,7 +1077,7 @@ var ClientConnection = class {
+@@ -1155,7 +1174,7 @@ var ClientConnection = class {
  	* Create a new connection by the given request and document
  	*/
  	createConnection(connection, document, hookPayload, sessionId, providerVersion) {
@@ -321,28 +276,19 @@ index 0fce8e2..ca53ba5 100644
  		instance.onClose(async (document, event) => {
  			await instance.waitForPendingMessages();
  			const disconnectHookPayload = {
-@@ -1377,7 +1403,8 @@ var Hocuspocus = class {
+@@ -1546,6 +1565,7 @@ var Hocuspocus = class {
+ 	handleConnection(incoming, request, defaultContext = {}) {
+ 		const clientConnection = new ClientConnection(incoming, request, this, this.hooks.bind(this), {
  			timeout: this.configuration.timeout,
++			lifecycleHooks: this.configuration.lifecycleHooks,
+ 			authenticationTimeout: this.configuration.authenticationTimeout,
  			maxUnauthenticatedQueueSize: this.configuration.maxUnauthenticatedQueueSize,
  			maxUnauthenticatedQueueMessages: this.configuration.maxUnauthenticatedQueueMessages,
--			maxPendingDocuments: this.configuration.maxPendingDocuments
-+			maxPendingDocuments: this.configuration.maxPendingDocuments,
-+			lifecycleHooks: this.configuration.lifecycleHooks
- 		}, defaultContext);
- 		clientConnection.onClose((document, hookPayload) => {
- 			if (document.getConnectionsCount() > 0) return;
-@@ -1771,4 +1798,4 @@ var Server = class {
- 
- //#endregion
- export { Connection, Document, Hocuspocus, IncomingMessage, MessageReceiver, MessageType, OutgoingMessage, Server, defaultConfiguration, defaultServerConfiguration, isTransactionOrigin, shouldSkipStoreHooks, useDebounce };
--//# sourceMappingURL=hocuspocus-server.esm.js.map
-\ No newline at end of file
-+//# sourceMappingURL=hocuspocus-server.esm.js.map
 diff --git a/dist/index.d.ts b/dist/index.d.ts
-index a236229..489c6fb 100644
+index 9dddcc09cc4f0d1220719762a8b68399d85ad045..8db9cb942a673354325d076a05b3b1f266a6f588 100644
 --- a/dist/index.d.ts
 +++ b/dist/index.d.ts
-@@ -54,6 +54,7 @@ declare class ClientConnection<Context = any> {
+@@ -63,6 +63,7 @@ declare class ClientConnection<Context = any> {
      maxUnauthenticatedQueueSize?: number;
      maxUnauthenticatedQueueMessages?: number;
      maxPendingDocuments?: number;
@@ -350,7 +296,7 @@ index a236229..489c6fb 100644
    }, defaultContext?: Context);
    /**
     * Handle WebSocket close event. Call this from your integration
-@@ -400,6 +401,8 @@ interface Configuration<Context = any> extends Extension<Context>, FlushOptions
+@@ -446,6 +447,8 @@ interface Configuration<Context = any> extends Extension<Context>, FlushOptions
     * A name for the instance, used for logging.
     */
    name: string | null;
@@ -359,28 +305,11 @@ index a236229..489c6fb 100644
    /**
     * A list of hocuspocus extensions.
     */
-@@ -599,11 +602,11 @@ interface beforeHandleAwarenessPayload<Context = any> {
-   requestParameters: URLSearchParams;
-   /**
-    * Per-client awareness states decoded from the inbound update, keyed by
--   * Yjs clientId. Mutate this map in place to rewrite the update: change
--   * fields on a state object, `states.delete(clientId)` to drop a peer, or
--   * `states.set(clientId, ...)` to add or replace one. The encoded update
--   * sent to peers reflects whatever the map looks like after every hook in
--   * the chain has run.
-+   * Yjs clientId. Hooks may change fields on an inbound state or use
-+   * `states.delete(clientId)` to remove one. Hooks cannot add client IDs;
-+   * attempted additions are rejected. The encoded update sent to peers
-+   * reflects supported mutations after every hook in the chain has run.
-+   * Removals retain the inbound client's clock.
-    */
-   states: Map<number, Record<string, any>>;
-   socketId: string;
-@@ -908,6 +911,12 @@ declare class Document extends Doc {
+@@ -973,6 +976,12 @@ declare class Document extends Doc {
  }
  //#endregion
  //#region packages/server/src/Connection.d.ts
-+interface HocuspocusLifecycleHooks {
++export interface HocuspocusLifecycleHooks {
 +  deferInitialAwareness?(connection: Connection): boolean;
 +  beforeSend?(connection: Connection, message: Uint8Array): boolean;
 +  aroundApplyMessage?(connection: Connection, message: Uint8Array, apply: () => void): Promise<void> | void;
@@ -389,7 +318,7 @@ index a236229..489c6fb 100644
  declare class Connection<Context = any> {
    webSocket: WebSocketLike;
    context: Context;
-@@ -925,6 +936,7 @@ declare class Connection<Context = any> {
+@@ -990,6 +999,7 @@ declare class Connection<Context = any> {
    };
    socketId: string;
    readOnly: boolean;
@@ -397,7 +326,7 @@ index a236229..489c6fb 100644
    sessionId: string | null;
    providerVersion: string | null;
    /**
-@@ -937,7 +949,7 @@ declare class Connection<Context = any> {
+@@ -1002,7 +1012,7 @@ declare class Connection<Context = any> {
    /**
     * Constructor.
     */
@@ -406,7 +335,7 @@ index a236229..489c6fb 100644
    /**
     * Set a callback that will be triggered when the connection is closed
     */
-@@ -988,7 +1000,7 @@ declare class Connection<Context = any> {
+@@ -1053,7 +1063,7 @@ declare class Connection<Context = any> {
     * Send the current document awareness to the client, if any
     * @private
     */
@@ -415,15 +344,8 @@ index a236229..489c6fb 100644
    /**
     * Handle an incoming message
     * @public
-@@ -1061,4 +1073,4 @@ declare const useDebounce: () => {
-   executeNow: (id: string) => any;
- };
- //#endregion
--export { AwarenessUpdate, Configuration, Connection, ConnectionConfiguration, ConnectionTransactionOrigin, DirectConnection, DisconnectOptions, Document, Extension, FlushOptions, Hocuspocus, HookName, HookPayloadByName, IncomingMessage, LocalTransactionOrigin, MessageReceiver, MessageType, OutgoingMessage, RedisTransactionOrigin, Server, ServerConfiguration, StatesArray, TransactionOrigin, WebSocketLike, afterHandleMessagePayload, afterLoadDocumentPayload, afterStoreDocumentPayload, afterUnloadDocumentPayload, beforeBroadcastStatelessPayload, beforeHandleAwarenessPayload, beforeHandleMessagePayload, beforeSyncPayload, beforeUnloadDocumentPayload, connectedPayload, defaultConfiguration, defaultServerConfiguration, fetchPayload, isTransactionOrigin, onAuthenticatePayload, onAwarenessUpdatePayload, onChangePayload, onConfigurePayload, onConnectPayload, onCreateDocumentPayload, onDestroyPayload, onDisconnectPayload, onListenPayload, onLoadDocumentPayload, onRequestPayload, onStatelessPayload, onStoreDocumentPayload, onTokenSyncPayload, onUpgradePayload, shouldSkipStoreHooks, storePayload, useDebounce };
-\ No newline at end of file
-+export { AwarenessUpdate, Configuration, Connection, ConnectionConfiguration, ConnectionTransactionOrigin, DirectConnection, DisconnectOptions, Document, Extension, FlushOptions, Hocuspocus, HookName, HookPayloadByName, HocuspocusLifecycleHooks, IncomingMessage, LocalTransactionOrigin, MessageReceiver, MessageType, OutgoingMessage, RedisTransactionOrigin, Server, ServerConfiguration, StatesArray, TransactionOrigin, WebSocketLike, afterHandleMessagePayload, afterLoadDocumentPayload, afterStoreDocumentPayload, afterUnloadDocumentPayload, beforeBroadcastStatelessPayload, beforeHandleAwarenessPayload, beforeHandleMessagePayload, beforeSyncPayload, beforeUnloadDocumentPayload, connectedPayload, defaultConfiguration, defaultServerConfiguration, fetchPayload, isTransactionOrigin, onAuthenticatePayload, onAwarenessUpdatePayload, onChangePayload, onConfigurePayload, onConnectPayload, onCreateDocumentPayload, onDestroyPayload, onDisconnectPayload, onListenPayload, onLoadDocumentPayload, onRequestPayload, onStatelessPayload, onStoreDocumentPayload, onTokenSyncPayload, onUpgradePayload, shouldSkipStoreHooks, storePayload, useDebounce };
 diff --git a/src/ClientConnection.ts b/src/ClientConnection.ts
-index 9ac688a..8479269 100644
+index fde9ae1f9a982c0f572d7667950c12a2e3fbd7b4..fd4c19af6ecf938933928a95394b6079e8fdb8ff 100644
 --- a/src/ClientConnection.ts
 +++ b/src/ClientConnection.ts
 @@ -12,6 +12,7 @@ import Connection from "./Connection.ts";
@@ -434,7 +356,7 @@ index 9ac688a..8479269 100644
  import { OutgoingMessage } from "./OutgoingMessage.ts";
  import type {
  	ConnectionConfiguration,
-@@ -118,6 +119,7 @@ export class ClientConnection<Context = any> {
+@@ -130,6 +131,7 @@ export class ClientConnection<Context = any> {
  			maxUnauthenticatedQueueSize?: number;
  			maxUnauthenticatedQueueMessages?: number;
  			maxPendingDocuments?: number;
@@ -442,7 +364,7 @@ index 9ac688a..8479269 100644
  		},
  		private readonly defaultContext: Context = {} as Context,
  	) {
-@@ -271,6 +273,7 @@ export class ClientConnection<Context = any> {
+@@ -291,6 +293,7 @@ export class ClientConnection<Context = any> {
  			hookPayload.connectionConfig.readOnly,
  			sessionId,
  			providerVersion,
@@ -451,7 +373,7 @@ index 9ac688a..8479269 100644
  
  		instance.onClose(async (document, event) => {
 diff --git a/src/Connection.ts b/src/Connection.ts
-index 1981acb..24cab46 100644
+index 1981acb5c99d7bacb27797dbe36dfee04d3dbf74..aa9842ace65d362702b6b7e78c46c9d8d73baf74 100644
 --- a/src/Connection.ts
 +++ b/src/Connection.ts
 @@ -5,6 +5,7 @@ import {
@@ -557,10 +479,10 @@ index 1981acb..24cab46 100644
  			return;
  		}
 diff --git a/src/Hocuspocus.ts b/src/Hocuspocus.ts
-index 9f9087a..6933346 100644
+index 2cbfd0a773d24c3d392e75640e762338fa540247..46b1b0a78827337f2da9654265028826255277a7 100644
 --- a/src/Hocuspocus.ts
 +++ b/src/Hocuspocus.ts
-@@ -231,6 +231,7 @@ export class Hocuspocus<Context = any> {
+@@ -326,6 +326,7 @@ export class Hocuspocus<Context = any> {
  				maxUnauthenticatedQueueMessages:
  					this.configuration.maxUnauthenticatedQueueMessages,
  				maxPendingDocuments: this.configuration.maxPendingDocuments,
@@ -570,7 +492,7 @@ index 9f9087a..6933346 100644
  		);
 diff --git a/src/LifecycleHooks.ts b/src/LifecycleHooks.ts
 new file mode 100644
-index 0000000..317d526
+index 0000000000000000000000000000000000000000..b9f230d9ce64fa9912ca1601c382037554326d16
 --- /dev/null
 +++ b/src/LifecycleHooks.ts
 @@ -0,0 +1,18 @@
@@ -593,91 +515,62 @@ index 0000000..317d526
 +	): boolean;
 +}
 diff --git a/src/MessageReceiver.ts b/src/MessageReceiver.ts
-index d6b185f..7eb88f3 100644
+index 36285664cb94c0219112743eed71982b2338dc60..a2787adc006ec06eb7e7b270df60199f12f4988f 100644
 --- a/src/MessageReceiver.ts
 +++ b/src/MessageReceiver.ts
-@@ -85,8 +85,24 @@ export class MessageReceiver {
- 				// object) are picked up by the re-encode below and forwarded as
- 				// the broadcast payload. Hooks may also throw to reject the
- 				// update entirely.
-+				const awarenessClientIds = new Set<number>();
-+				const awarenessClientClocks = new Map<number, number>();
-+				const awarenessDecoder = decoding.createDecoder(update);
-+				const awarenessClientCount = decoding.readVarUint(awarenessDecoder);
-+				for (let index = 0; index < awarenessClientCount; index++) {
-+					const clientId = decoding.readVarUint(awarenessDecoder);
-+					const clock = decoding.readVarUint(awarenessDecoder);
-+					awarenessClientIds.add(clientId);
-+					awarenessClientClocks.set(clientId, clock);
-+					decoding.readVarString(awarenessDecoder);
-+				}
-+
- 				const scratchDoc = new Y.Doc();
- 				const scratch = new Awareness(scratchDoc);
-+				scratch.setLocalState(null);
-+				for (const [clientId, clock] of awarenessClientClocks) {
-+					scratch.meta.set(clientId, { clock: clock - 1, lastUpdated: 0 });
-+				}
- 				try {
- 					applyAwarenessUpdate(scratch, update, null);
- 
-@@ -95,16 +111,18 @@ export class MessageReceiver {
- 						scratch.getStates(),
+@@ -178,11 +178,11 @@ export class MessageReceiver {
+ 				// No hook to run: skip the scratch Awareness, but re-encode as it does,
+ 				// which also throws on a malformed update before any of it is applied.
+ 				if (!hookActive && !needsScratchAwareness(update)) {
+-					applyAwarenessUpdate(
++					await this.applyWithLifecycleHook(connection, () => applyAwarenessUpdate(
+ 						document.awareness,
+ 						modifyAwarenessUpdate(update, (state) => state || null),
  						origin,
- 					);
--
--					update = encodeAwarenessUpdate(scratch, [
--						...scratch.getStates().keys(),
--					]);
-+					for (const clientId of scratch.getStates().keys()) {
-+						if (!awarenessClientIds.has(clientId)) throw new Error("Awareness hooks cannot add client IDs");
+-					);
++					));
+ 
+ 					break;
+ 				}
+@@ -222,6 +222,9 @@ export class MessageReceiver {
+ 						);
+ 					}
+ 
++					for (const id of [...states.keys(), ...removedClients]) {
++						if (!meta.has(id)) throw new Error("Awareness hooks cannot add client IDs");
 +					}
-+					update = encodeAwarenessUpdate(scratch, [...awarenessClientIds]);
- 				} finally {
- 					scratch.destroy();
- 					scratchDoc.destroy();
+ 					// Another message may have taken the scratch while the hooks ran.
+ 					scratch.meta = meta;
+ 					update = encodeAwarenessUpdate(
+@@ -243,7 +246,7 @@ export class MessageReceiver {
+ 					break;
  				}
  
--				applyAwarenessUpdate(document.awareness, update, origin);
-+				await this.applyWithLifecycleHook(connection, () => {
-+					applyAwarenessUpdate(document.awareness, update, origin);
-+				});
+-				applyAwarenessUpdate(document.awareness, result, origin);
++				await this.applyWithLifecycleHook(connection, () => applyAwarenessUpdate(document.awareness, result, origin));
  
  				break;
  			}
-@@ -179,18 +197,26 @@ export class MessageReceiver {
- 	async readSyncMessage(
- 		message: IncomingMessage,
- 		document: Document,
- 		connection?: Connection,
- 		reply?: (message: Uint8Array) => void,
- 		requestFirstSync = true,
- 	) {
+@@ -325,13 +328,17 @@ export class MessageReceiver {
  		const type = message.readVarUint();
  		const messageAddress = connection?.messageAddress ?? document.name;
-
- 		if (connection) {
--			await connection.callbacks.beforeSync(connection, {
--				type,
--				payload: message.peekVarUint8Array(),
--			});
-+			try {
-+				await connection.callbacks.beforeSync(connection, {
-+					type,
-+					payload: message.peekVarUint8Array(),
-+				});
-+			} catch (error) {
-+				await this.applyWithLifecycleHook(connection, () => {
-+					throw error;
-+				});
-+				throw error;
-+			}
+ 
+-		if (connection) {
++		if (connection) try {
+ 			await connection.callbacks.beforeSync(connection, {
+ 				type,
+ 				payload: message.peekVarUint8Array(),
+ 			});
++		} catch (error) {
++			await this.applyWithLifecycleHook(connection, () => { throw error; });
++			throw error;
  		}
-
--		switch (type) {
+ 
 +		await this.applyWithLifecycleHook(connection, () => {
-+			switch (type) {
-@@ -283,11 +302,24 @@ export class MessageReceiver {
+ 		switch (type) {
+ 			case messageYjsSyncStep1: {
+ 				readSyncStep1(message.decoder, message.encoder, document);
+@@ -422,11 +429,24 @@ export class MessageReceiver {
  			}
  			default:
  				throw new Error(`Received a message with an unknown type: ${type}`);
@@ -704,7 +597,7 @@ index d6b185f..7eb88f3 100644
  		document: Document,
  		connection?: Connection,
 diff --git a/src/index.ts b/src/index.ts
-index 8ede6d1..b86aeaf 100644
+index 8ede6d1c341dd201843acfc33c8782a4283a501c..b86aeafe87f6090f0ddef5d53e3485691d79ba09 100644
 --- a/src/index.ts
 +++ b/src/index.ts
 @@ -2,6 +2,7 @@ export * from "./Connection.ts";
@@ -716,7 +609,7 @@ index 8ede6d1..b86aeaf 100644
  export * from "./OutgoingMessage.ts";
  export * from "./Server.ts";
 diff --git a/src/types.ts b/src/types.ts
-index 3c4b98c..fdd566e 100644
+index 1b1b5d15bfd56052a7120204775b6f9dd6cba9d8..e590efb3bb505f08c62893071c6fa8d549c2b369 100644
 --- a/src/types.ts
 +++ b/src/types.ts
 @@ -3,6 +3,7 @@ import type { Awareness } from "y-protocols/awareness";
@@ -736,20 +629,3 @@ index 3c4b98c..fdd566e 100644
  	/**
  	 * A list of hocuspocus extensions.
  	 */
-@@ -456,11 +459,11 @@ export interface beforeHandleAwarenessPayload<Context = any> {
- 	requestParameters: URLSearchParams;
- 	/**
- 	 * Per-client awareness states decoded from the inbound update, keyed by
--	 * Yjs clientId. Mutate this map in place to rewrite the update: change
--	 * fields on a state object, `states.delete(clientId)` to drop a peer, or
--	 * `states.set(clientId, ...)` to add or replace one. The encoded update
--	 * sent to peers reflects whatever the map looks like after every hook in
--	 * the chain has run.
-+	 * Yjs clientId. Hooks may change fields on an inbound state or use
-+	 * `states.delete(clientId)` to remove one. Hooks cannot add client IDs;
-+	 * attempted additions are rejected. The encoded update sent to peers
-+	 * reflects supported mutations after every hook in the chain has run.
-+	 * Removals retain the inbound client's clock.
- 	 */
- 	states: Map<number, Record<string, any>>;
- 	socketId: string;

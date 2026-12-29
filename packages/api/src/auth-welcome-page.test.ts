@@ -3,17 +3,18 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as Y from 'yjs';
 import { createAuth } from './auth';
 import { testQuery } from './db/testQuery';
+import { createTestUser } from './test-utils';
 import { WELCOME_PAGE_CONTENT, WELCOME_PAGE_TITLE } from './utils/welcomePage';
 
 const FRONTEND_URL = process.env.FRONTEND_URL ?? 'http://localhost:5173';
 
 type AuthInstance = ReturnType<typeof createAuth>;
 
-function createGoogleIdToken(email: string): string {
+function createGoogleIdToken(email: string, sub: string): string {
   const header = Buffer.from(JSON.stringify({ alg: 'none', typ: 'JWT' })).toString('base64url');
   const payload = Buffer.from(
     JSON.stringify({
-      sub: `google-${randomUUID()}`,
+      sub,
       name: 'Google Welcome Test',
       email,
       email_verified: true,
@@ -27,27 +28,21 @@ function createGoogleIdToken(email: string): string {
   return `${header}.${payload}.test-signature`;
 }
 
-function mockGoogleTokenExchange(email: string): void {
-  const idToken = createGoogleIdToken(email);
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(async (input: string | URL | Request) => {
-      const url = input instanceof Request ? input.url : input.toString();
-      if (url !== 'https://oauth2.googleapis.com/token') {
-        throw new Error(`Unexpected OAuth request: ${url}`);
-      }
-      return new Response(
-        JSON.stringify({
-          access_token: 'google-access-token',
-          expires_in: 3600,
-          id_token: idToken,
-          scope: 'openid email profile',
-          token_type: 'Bearer',
-        }),
-        { status: 200, headers: { 'Content-Type': 'application/json' } },
-      );
-    }),
-  );
+function mockGoogleTokenExchange(email: string, sub = `google-${randomUUID()}`): void {
+  const idToken = createGoogleIdToken(email, sub);
+  vi.stubGlobal('fetch', async (input: string | URL | Request) => {
+    const url = input instanceof Request ? input.url : input.toString();
+    if (url !== 'https://oauth2.googleapis.com/token') {
+      throw new Error(`Unexpected OAuth request: ${url}`);
+    }
+    return Response.json({
+      access_token: 'google-access-token',
+      expires_in: 3600,
+      id_token: idToken,
+      scope: 'openid email profile',
+      token_type: 'Bearer',
+    });
+  });
 }
 
 function parseSocialSignIn(payload: unknown): { url: string } {
@@ -57,20 +52,23 @@ function parseSocialSignIn(payload: unknown): { url: string } {
     !('url' in payload) ||
     typeof payload.url !== 'string'
   ) {
-    throw new Error('Google sign-in returned an invalid response');
+    throw new Error('Social sign-in returned an invalid response');
   }
   return { url: payload.url };
 }
 
-async function completeGoogleSignup(testAuth: AuthInstance, email: string): Promise<Response> {
-  mockGoogleTokenExchange(email);
+async function completeSignIn(
+  testAuth: AuthInstance,
+  provider: 'google' | 'github',
+): Promise<void> {
+  const callbackURL = `${FRONTEND_URL}/onboarding/1`;
   const signInResponse = await testAuth.handler(
     new Request(`${FRONTEND_URL}/api/auth/sign-in/social`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Origin: FRONTEND_URL },
       body: JSON.stringify({
-        provider: 'google',
-        callbackURL: `${FRONTEND_URL}/onboarding/1`,
+        provider,
+        callbackURL,
         disableRedirect: true,
       }),
     }),
@@ -78,28 +76,79 @@ async function completeGoogleSignup(testAuth: AuthInstance, email: string): Prom
   expect(signInResponse.status).toBe(200);
   const signIn = parseSocialSignIn(await signInResponse.json());
   const state = new URL(signIn.url).searchParams.get('state');
-  if (!state) throw new Error('Google sign-in URL did not include OAuth state');
+  if (!state) throw new Error('Sign-in URL did not include OAuth state');
   const stateCookie = signInResponse.headers.get('set-cookie')?.split(';', 1)[0];
-  if (!stateCookie) throw new Error('Google sign-in did not set an OAuth state cookie');
+  if (!stateCookie) throw new Error('Sign-in did not set an OAuth state cookie');
 
-  return testAuth.handler(
+  const callback = await testAuth.handler(
     new Request(
-      `${FRONTEND_URL}/api/auth/callback/google?code=test-authorization-code&state=${encodeURIComponent(state)}`,
+      `${FRONTEND_URL}/api/auth/callback/${provider}?code=test-authorization-code&state=${encodeURIComponent(state)}`,
       { headers: { Cookie: stateCookie, Origin: FRONTEND_URL } },
     ),
   );
+  expect(callback.status).toBe(302);
+  expect(callback.headers.get('location')).toBe(callbackURL);
 }
 
 afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+it('signs existing users into their original accounts when provider IDs overlap', async () => {
+  const google = await createTestUser();
+  const github = await createTestUser();
+  const credential = await createTestUser();
+  await testQuery(
+    `insert into accounts (user_id, provider_id, account_id, issuer, created_at, updated_at) values
+      ($1, 'google', '12345', 'https://accounts.google.com', now(), now()),
+      ($2, 'github', '12345', 'local:oauth:github', now(), now()),
+      ($3::uuid, 'credential', $3::uuid::text, 'local:credential', now(), now())`,
+    [google.id, github.id, credential.id],
+  );
+  const testAuth = createAuth();
+  mockGoogleTokenExchange(google.email, '12345');
+  await completeSignIn(testAuth, 'google');
+  expect((await testQuery('select user_id from sessions')).rows).toEqual([{ user_id: google.id }]);
+
+  vi.stubGlobal('fetch', async (input: string | URL | Request) => {
+    const url = input instanceof Request ? input.url : input.toString();
+    switch (url) {
+      case 'https://github.com/login/oauth/access_token':
+        return Response.json({ access_token: 'github-access-token', token_type: 'bearer' });
+      case 'https://api.github.com/user':
+        return Response.json({
+          id: 12345,
+          login: 'existing',
+          email: github.email,
+          name: github.name,
+        });
+      case 'https://api.github.com/user/emails':
+        return Response.json([{ email: github.email, primary: true, verified: true }]);
+      default:
+        throw new Error(`Unexpected OAuth request: ${url}`);
+    }
+  });
+  await completeSignIn(testAuth, 'github');
+  expect(
+    (await testQuery('select user_id from sessions where user_id <> $1', [google.id])).rows,
+  ).toEqual([{ user_id: github.id }]);
+  // Password login is not enabled; verify the retained account via Better Auth's identity lookup.
+  const { internalAdapter } = await testAuth.$context;
+  expect(
+    await internalAdapter.findAccountOwnerByKey({
+      providerId: 'credential',
+      accountId: credential.id,
+    }),
+  ).toMatchObject({ kind: 'owned', user: { id: credential.id } });
+  expect((await testQuery('select id from users')).rows).toHaveLength(3);
+  expect((await testQuery('select id from accounts')).rows).toHaveLength(3);
+});
+
 describe('Better Auth welcome page hook', () => {
   it('creates a canonical, starred welcome page through the Google callback', async () => {
     const email = `welcome-${randomUUID()}@example.com`;
-    const callbackResponse = await completeGoogleSignup(createAuth(), email);
-    expect(callbackResponse.status).toBe(302);
-    expect(callbackResponse.headers.get('location')).toBe(`${FRONTEND_URL}/onboarding/1`);
+    mockGoogleTokenExchange(email);
+    await completeSignIn(createAuth(), 'google');
 
     const users = await testQuery<{ id: string }>('select id from users where email = $1', [email]);
     const userId = users.rows[0]?.id;
@@ -169,9 +218,8 @@ describe('Better Auth welcome page hook', () => {
       },
     });
 
-    const callbackResponse = await completeGoogleSignup(testAuth, email);
-    expect(callbackResponse.status).toBe(302);
-    expect(callbackResponse.headers.get('location')).toBe(`${FRONTEND_URL}/onboarding/1`);
+    mockGoogleTokenExchange(email);
+    await completeSignIn(testAuth, 'google');
 
     const users = await testQuery<{ count: number }>(
       'select count(*)::int as count from users where email = $1',

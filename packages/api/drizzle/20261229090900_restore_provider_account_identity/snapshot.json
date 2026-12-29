@@ -1,0 +1,76 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "9b7476b8-db55-4adc-a3af-46961f8e8a20",
+  "prevIds": ["43480cc4-7555-4d53-8796-421410203871"],
+  "footprints": [
+    {
+      "statementType": "drop_unique",
+      "statementTarget": ["table", "public", "accounts"],
+      "writes": [
+        "s|uq|public.accounts.accounts_issuer_account_id_unique",
+        "n|uq|public.accounts.accounts_issuer_account_id_unique",
+        "e|uq|public.accounts.accounts_issuer_account_id_unique",
+        "n|con|public.accounts.accounts_issuer_account_id_unique",
+        "n|rel|public.accounts_issuer_account_id_unique"
+      ],
+      "reads": [
+        "n|tbl|public.accounts",
+        "n|sch|public",
+        "e|col|public.accounts.issuer",
+        "e|col|public.accounts.account_id"
+      ],
+      "sharedWrites": ["e|uniqueness|public.accounts.account_id.issuer"]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": ["column", "public", "accounts", "issuer"],
+      "writes": ["s|colprop|public.accounts.issuer.notNull"],
+      "reads": ["n|tbl|public.accounts", "n|sch|public", "n|col|public.accounts.issuer"],
+      "sqlHash": "2776aaba16d676e0"
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": ["table", "public", "accounts"],
+      "writes": [
+        "s|uq|public.accounts.accounts_provider_account_id_unique",
+        "n|uq|public.accounts.accounts_provider_account_id_unique",
+        "e|uq|public.accounts.accounts_provider_account_id_unique",
+        "n|con|public.accounts.accounts_provider_account_id_unique",
+        "n|rel|public.accounts_provider_account_id_unique"
+      ],
+      "reads": [
+        "n|tbl|public.accounts",
+        "n|sch|public",
+        "n|col|public.accounts.provider_id",
+        "n|col|public.accounts.account_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "accounts",
+        "name": "accounts_provider_account_id_unique",
+        "nameExplicit": true,
+        "columns": ["provider_id", "account_id"],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"accounts\",\"accounts_issuer_account_id_unique\"]"
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"accounts\",\"issuer\"]",
+      "set": {
+        "notNull": false
+      }
+    }
+  ]
+}

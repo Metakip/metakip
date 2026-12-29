@@ -37,6 +37,11 @@
       "types": "./src/utils/yjsDocumentReplacement.ts",
       "default": "./dist/utils/yjsDocumentReplacement.js"
     },
+    "./node/load-env": {
+      "development": "./src/node/loadEnv.ts",
+      "types": "./src/node/loadEnv.ts",
+      "default": "./dist/node/loadEnv.js"
+    },
     "./node/api-token-credential": {
       "development": "./src/node/apiTokenCredential.ts",
       "types": "./src/node/apiTokenCredential.ts",
@@ -49,18 +54,19 @@
     }
   },
   "dependencies": {
-    "@logtape/logtape": "^2.0.5",
+    "@logtape/logtape": "^2.4.3",
+    "dotenv": "^18.0.10",
     "remark-gfm": "^4.0.1",
     "remark-math": "^6.0.0",
     "remark-parse": "^11.0.0",
     "unified": "^11.0.5",
-    "yaml": "^2.9.0",
-    "yjs": "^13.6.29",
-    "zod": "^4.3.6"
+    "yaml": "^2.9.1",
+    "yjs": "13.6.33",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/node": "^22.0.0",
+    "@types/node": "^26.6.12",
     "@types/unist": "^3.0.3",
-    "typescript": "^5.7.0"
+    "typescript": "^7.1.2"
   }
 }

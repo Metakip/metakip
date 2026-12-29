@@ -1,6 +1,7 @@
 import { METAKIP_DOCS_URL, METAKIP_GITHUB_URL } from '@metakip/shared';
 import * as stylex from '@stylexjs/stylex';
-import { BookOpen, Github, Monitor, Moon, Sun } from 'lucide-react';
+import { IconBrandGithub } from '@tabler/icons-react';
+import { BookOpen, Monitor, Moon, Sun } from 'lucide-react';
 import { useTheme } from '../hooks/useTheme';
 import { styles } from './HeaderActions.stylex';
 
@@ -61,7 +62,7 @@ export function HeaderActions() {
         {...stylex.props(styles.externalLink)}
         title="GitHub Repository"
       >
-        <Github size={14} />
+        <IconBrandGithub size={14} />
       </a>
     </div>
   );
