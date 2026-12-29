@@ -34,7 +34,8 @@ test.describe('Edge cases', () => {
     await focusEditor(page);
     await page.keyboard.type('```');
     await page.keyboard.press('Enter');
-    await expect(page.locator('.cm-md-code-block')).toBeVisible({ timeout: 5000 });
+    await expect(page.locator('.cm-md-code-block')).toHaveCount(3);
+    await expect(page.locator('.cm-md-code-body > .cm-md-code-block')).toBeVisible();
   });
 
   test('Enter twice exits a code block', async ({ page }) => {
