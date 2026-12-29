@@ -4,11 +4,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../components/editor/editor.css';
 import '../components/editor/codeBlocks.css';
 import { deriveActiveStates } from '../components/editor/useEditorActiveStates';
-import { type HeadingSyntax, parseEditorHeadingSyntax } from '../editor/codemirror/headingSyntax';
+import type { OutlineRequest, OutlineResponse } from '../editor/codemirror/headingOutline.worker';
+import { parseEditorHeadingSyntax } from '../editor/codemirror/headingSyntax';
 import { useCodeMirror } from './useCodeMirror';
-
-type OutlineRequest = { generation: number; markdown: string };
-type OutlineResponse = { generation: number; headings: HeadingSyntax[] };
 
 class TestOutlineWorker {
   static instances: TestOutlineWorker[] = [];
@@ -28,12 +26,14 @@ class TestOutlineWorker {
   respond(index: number): void {
     const request = this.requests[index];
     if (!request) throw new Error('Missing outline request');
-    this.onmessage?.({
-      data: {
-        generation: request.generation,
-        headings: parseEditorHeadingSyntax(request.markdown),
-      },
-    } as MessageEvent<OutlineResponse>);
+    this.onmessage?.(
+      new MessageEvent<OutlineResponse>('message', {
+        data: {
+          generation: request.generation,
+          headings: parseEditorHeadingSyntax(request.markdown),
+        },
+      }),
+    );
   }
 }
 
@@ -41,6 +41,31 @@ afterEach(() => {
   document.documentElement.classList.remove('dark');
   vi.unstubAllGlobals();
   TestOutlineWorker.instances = [];
+});
+
+it('uses the latest callbacks without replacing the editor or losing edits', async () => {
+  const parent = document.body.appendChild(document.createElement('div'));
+  const first = vi.fn();
+  const second = vi.fn();
+  const hook = renderHook(
+    (onChange: (markdown: string) => void) => useCodeMirror({ commentAnchors: [], onChange }),
+    { initialProps: first },
+  );
+  try {
+    act(() => hook.result.current.setContainer(parent));
+    await waitFor(() => expect(hook.result.current.editor).not.toBeNull());
+    const view = hook.result.current.editor;
+    if (!view) throw new Error('Editor did not initialize');
+    act(() => view.dispatch({ changes: { from: 0, insert: 'A' } }));
+    hook.rerender(second);
+    expect(hook.result.current.editor).toBe(view);
+    act(() => view.dispatch({ changes: { from: 1, insert: 'B' } }));
+    expect(first).toHaveBeenCalledExactlyOnceWith('A');
+    expect(second).toHaveBeenCalledExactlyOnceWith('AB');
+  } finally {
+    hook.unmount();
+    parent.remove();
+  }
 });
 
 describe('CodeMirror code-block formatting state', () => {
@@ -80,6 +105,76 @@ describe('CodeMirror code-block formatting state', () => {
 });
 
 describe('CodeMirror outline parsing', () => {
+  it('does not publish old heading positions on resize while a replacement is pending', async () => {
+    vi.stubGlobal('Worker', TestOutlineWorker);
+    const parent = document.body.appendChild(document.createElement('div'));
+    const onOutlineChange = vi.fn();
+    const hook = renderHook(() =>
+      useCodeMirror({ initialValue: 'Intro\n# Old', commentAnchors: [], onOutlineChange }),
+    );
+    try {
+      act(() => hook.result.current.setContainer(parent));
+      const worker = TestOutlineWorker.instances[0];
+      await waitFor(() => expect(worker?.requests).toHaveLength(1));
+      act(() => worker?.respond(0));
+      expect(onOutlineChange).toHaveBeenLastCalledWith(
+        [expect.objectContaining({ text: 'Old', from: 6 })],
+        6,
+      );
+      onOutlineChange.mockClear();
+      const view = hook.result.current.editor;
+      if (!view) throw new Error('Editor did not initialize');
+      act(() =>
+        view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: '# New' } }),
+      );
+      window.dispatchEvent(new Event('resize'));
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      expect(onOutlineChange).not.toHaveBeenCalled();
+      await waitFor(() => expect(worker?.requests).toHaveLength(2));
+      act(() => worker?.respond(1));
+      expect(onOutlineChange).toHaveBeenLastCalledWith(
+        [expect.objectContaining({ text: 'New', from: 0 })],
+        0,
+      );
+    } finally {
+      hook.unmount();
+      parent.remove();
+    }
+  });
+
+  it('recovers the pending outline and subsequent edits after a worker failure', async () => {
+    vi.stubGlobal('Worker', TestOutlineWorker);
+    const parent = document.body.appendChild(document.createElement('div'));
+    const onOutlineChange = vi.fn();
+    const hook = renderHook(() =>
+      useCodeMirror({ initialValue: '# One', commentAnchors: [], onOutlineChange }),
+    );
+    try {
+      act(() => hook.result.current.setContainer(parent));
+      const worker = TestOutlineWorker.instances[0];
+      await waitFor(() => expect(worker?.requests).toHaveLength(1));
+      act(() => worker?.onerror?.(new ErrorEvent('error')));
+      expect(worker?.terminate).toHaveBeenCalledOnce();
+      expect(onOutlineChange).toHaveBeenLastCalledWith(
+        [{ id: 'one', text: 'One', level: 1, from: 0 }],
+        0,
+      );
+      act(() =>
+        hook.result.current.editor?.dispatch({ changes: { from: 2, to: 5, insert: 'Two' } }),
+      );
+      await waitFor(() =>
+        expect(onOutlineChange).toHaveBeenLastCalledWith(
+          [{ id: 'two', text: 'Two', level: 1, from: 0 }],
+          0,
+        ),
+      );
+      expect(worker?.requests).toHaveLength(1);
+    } finally {
+      hook.unmount();
+      parent.remove();
+    }
+  });
+
   it('syntax-highlights language-aware fenced code blocks', async () => {
     const parent = document.body.appendChild(document.createElement('div'));
     parent.className = 'codemirror-editor';
@@ -102,8 +197,8 @@ describe('CodeMirror outline parsing', () => {
       if (!keyword || !variable) return;
 
       expect(keyword.className).not.toBe(variable.className);
-      expect(getComputedStyle(keyword).color).toBe('var(--cm-syntax-keyword)');
-      expect(getComputedStyle(variable).color).toBe('var(--cm-syntax-definition)');
+      expect(getComputedStyle(keyword).color).toBe('rgb(119, 0, 136)');
+      expect(getComputedStyle(variable).color).toBe('rgb(0, 0, 255)');
     });
 
     expect(getComputedStyle(parent).getPropertyValue('--cm-syntax-keyword').trim()).toBe('#708');
