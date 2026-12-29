@@ -79,13 +79,10 @@ export async function pasteClipboardData(
     for (const [mimeType, text] of Object.entries(clipboard)) {
       clipboardData.setData(mimeType, text);
     }
-    editor.dispatchEvent(
-      new ClipboardEvent('paste', {
-        bubbles: true,
-        cancelable: true,
-        clipboardData,
-      }),
-    );
+    // Firefox ignores the clipboardData initializer on synthetic paste events.
+    const event = new ClipboardEvent('paste', { bubbles: true, cancelable: true });
+    Object.defineProperty(event, 'clipboardData', { value: clipboardData });
+    editor.dispatchEvent(event);
   }, values);
 }
 
