@@ -72,23 +72,23 @@ describe('OAuth authorization routing', () => {
     expect(authHandler).toHaveBeenCalledOnce();
   });
 
-  it.each([
-    'application/json',
-    'application/x-www-form-urlencoded',
-  ])('rejects oversized OAuth %s bodies at the route boundary', async (contentType) => {
-    const response = await authRoutes.request('/auth/oauth2/authorize', {
-      method: 'POST',
-      headers: { 'Content-Type': contentType },
-      body: 'x'.repeat(MCP_OAUTH_MAX_REQUEST_BODY_BYTES + 1),
-    });
+  it.each(['application/json', 'application/x-www-form-urlencoded'])(
+    'rejects oversized OAuth %s bodies at the route boundary',
+    async (contentType) => {
+      const response = await authRoutes.request('/auth/oauth2/authorize', {
+        method: 'POST',
+        headers: { 'Content-Type': contentType },
+        body: 'x'.repeat(MCP_OAUTH_MAX_REQUEST_BODY_BYTES + 1),
+      });
 
-    expect(response.status).toBe(413);
-    await expect(response.json()).resolves.toEqual({
-      error: 'invalid_request',
-      error_description: 'Request body is too large',
-    });
-    expect(authHandler).not.toHaveBeenCalled();
-  });
+      expect(response.status).toBe(413);
+      await expect(response.json()).resolves.toEqual({
+        error: 'invalid_request',
+        error_description: 'Request body is too large',
+      });
+      expect(authHandler).not.toHaveBeenCalled();
+    },
+  );
 
   it('records verified JWT revocations without forwarding the token to v1', async () => {
     const token = 'oauth.jwt.token';

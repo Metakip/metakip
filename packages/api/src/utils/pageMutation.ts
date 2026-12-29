@@ -3,8 +3,7 @@ import { executeQuery, type QueryExecutor } from '../db/query';
 import type { PageDatabaseRow } from './pageRows';
 
 type PropertiesUpdate =
-  | { kind: 'preserve' }
-  | { kind: 'replace'; value: Record<string, unknown> | null };
+  { kind: 'preserve' } | { kind: 'replace'; value: Record<string, unknown> | null };
 
 type PageMetadataMutationRow = Pick<
   PageDatabaseRow,

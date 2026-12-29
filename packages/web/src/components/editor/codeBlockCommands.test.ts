@@ -31,19 +31,19 @@ afterEach(() => {
 });
 
 describe('code blocks', () => {
-  it.each([
-    '```',
-    '~~~',
-  ])('pairs a typed %s immediately without capturing the text below', (fence) => {
-    const source = `${fence.slice(0, 2)}\nExisting paragraph\n# Heading\n\nMore text`;
-    const view = createView(source, 2);
-    expect(handleCodeFenceInput(view, 2, 2, fence.slice(2))).toBe(true);
-    expect(view.state.doc.toString()).toBe(
-      `${fence}\n${fence}\nExisting paragraph\n# Heading\n\nMore text`,
-    );
-    expect(view.state.selection.main.head).toBe(3);
-    expect(selectedCodeBlock(view.state)?.to).toBe(7);
-  });
+  it.each(['```', '~~~'])(
+    'pairs a typed %s immediately without capturing the text below',
+    (fence) => {
+      const source = `${fence.slice(0, 2)}\nExisting paragraph\n# Heading\n\nMore text`;
+      const view = createView(source, 2);
+      expect(handleCodeFenceInput(view, 2, 2, fence.slice(2))).toBe(true);
+      expect(view.state.doc.toString()).toBe(
+        `${fence}\n${fence}\nExisting paragraph\n# Heading\n\nMore text`,
+      );
+      expect(view.state.selection.main.head).toBe(3);
+      expect(selectedCodeBlock(view.state)?.to).toBe(7);
+    },
+  );
 
   it('does not use another code block below as the new closing fence', () => {
     const view = createView('``\nParagraph\n```js\nexisting code\n```', 2);
@@ -121,21 +121,19 @@ describe('code blocks', () => {
     expect(view.state.selection.main.head).toBe(6);
   });
 
-  it.each([
-    'a\tb\r\n1\t2',
-    'https://example.com',
-    '# heading\n**literal**',
-    '```\nexample\n```',
-  ])('pastes literal code safely: %s', (text) => {
-    const source = '```js\nold\n```';
-    const view = createView(source, 6, 9);
-    expect(pasteCodeBlockText(view, text)).toBe(true);
-    const block = selectedCodeBlock(view.state);
-    expect(block?.closed).toBe(true);
-    if (block) expect(codeBlockText(view.state, block)).toBe(text.replace(/\r\n/g, '\n'));
-    expect(undo(view)).toBe(true);
-    expect(view.state.doc.toString()).toBe(source);
-  });
+  it.each(['a\tb\r\n1\t2', 'https://example.com', '# heading\n**literal**', '```\nexample\n```'])(
+    'pastes literal code safely: %s',
+    (text) => {
+      const source = '```js\nold\n```';
+      const view = createView(source, 6, 9);
+      expect(pasteCodeBlockText(view, text)).toBe(true);
+      const block = selectedCodeBlock(view.state);
+      expect(block?.closed).toBe(true);
+      if (block) expect(codeBlockText(view.state, block)).toBe(text.replace(/\r\n/g, '\n'));
+      expect(undo(view)).toBe(true);
+      expect(view.state.doc.toString()).toBe(source);
+    },
+  );
 
   it('keeps multiline paste inside a quoted code block', () => {
     const source = '> ```\n> old\n> ```';

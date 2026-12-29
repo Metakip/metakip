@@ -145,8 +145,7 @@ export type PreparedInvitation = {
 };
 
 export type InvitationPreparation =
-  | PreparedInvitation
-  | { invitation: InvitationRecord; token: null };
+  PreparedInvitation | { invitation: InvitationRecord; token: null };
 
 export type InvitationPreparationParams =
   | {

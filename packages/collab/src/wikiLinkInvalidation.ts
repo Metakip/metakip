@@ -7,9 +7,7 @@ import { isUuid } from './utils';
 type QueryExecutor = Pick<PoolClient, 'query'>;
 
 type WikiLinkInvalidationScope =
-  | { targetPageIds: readonly string[] }
-  | { folderId: string }
-  | { workspaceOwnerId: string };
+  { targetPageIds: readonly string[] } | { folderId: string } | { workspaceOwnerId: string };
 
 /** Notify only active source documents whose persisted links hit the affected targets. */
 export async function broadcastWikiLinkPresentationInvalidation(

@@ -73,26 +73,26 @@ describe('page action eligibility', () => {
     mocks.memberships = { isSuccess: true, data: [] };
   });
 
-  it.each([
-    'direct',
-    'public',
-  ] as const)('resolves %s removal only after both navigation queries succeed', (source) => {
-    mocks.shared = { isSuccess: true, data: [sharedPage(source)] };
-    mocks.pages = { isSuccess: false, data: undefined };
-    const { result, rerender } = renderHook(() => usePageActionEligibility(page, 'view', true));
-    expect(result.current.removal).toEqual({ status: 'unresolved' });
+  it.each(['direct', 'public'] as const)(
+    'resolves %s removal only after both navigation queries succeed',
+    (source) => {
+      mocks.shared = { isSuccess: true, data: [sharedPage(source)] };
+      mocks.pages = { isSuccess: false, data: undefined };
+      const { result, rerender } = renderHook(() => usePageActionEligibility(page, 'view', true));
+      expect(result.current.removal).toEqual({ status: 'unresolved' });
 
-    mocks.pages = { isSuccess: true, data: [] };
-    rerender();
-    expect(result.current.removal).toEqual({ status: 'ready', shareSource: source });
+      mocks.pages = { isSuccess: true, data: [] };
+      rerender();
+      expect(result.current.removal).toEqual({ status: 'ready', shareSource: source });
 
-    mocks.pages = {
-      isSuccess: true,
-      data: [createMockPageTreeNode({ id: page.id, workspaceAccess: true })],
-    };
-    rerender();
-    expect(result.current.removal).toEqual({ status: 'ready', shareSource: 'workspace' });
-  });
+      mocks.pages = {
+        isSuccess: true,
+        data: [createMockPageTreeNode({ id: page.id, workspaceAccess: true })],
+      };
+      rerender();
+      expect(result.current.removal).toEqual({ status: 'ready', shareSource: 'workspace' });
+    },
+  );
 
   it('does not use stale navigation data after a failed query', () => {
     mocks.shared = { isSuccess: true, data: [sharedPage('direct')] };
@@ -130,25 +130,24 @@ describe('page action eligibility', () => {
     expect(result.current.removal).toEqual({ status: 'ready', shareSource: undefined });
   });
 
-  it.each([
-    'view',
-    'edit',
-    'admin',
-  ] as const)('checks source-folder administration, not just page administration (source: %s)', (sourcePermission) => {
-    mocks.folders = {
-      isSuccess: true,
-      data: [
-        createMockFolderTreeNode({
-          id: 'ancestor',
-          children: [
-            createMockFolderTreeNode({ id: 'folder-1', userPermission: sourcePermission }),
-          ],
-        }),
-      ],
-    };
-    const { result } = renderHook(() => usePageActionEligibility(page, 'admin', true));
-    expect(result.current.move).toBe(sourcePermission === 'admin' ? 'allowed' : 'denied');
-  });
+  it.each(['view', 'edit', 'admin'] as const)(
+    'checks source-folder administration, not just page administration (source: %s)',
+    (sourcePermission) => {
+      mocks.folders = {
+        isSuccess: true,
+        data: [
+          createMockFolderTreeNode({
+            id: 'ancestor',
+            children: [
+              createMockFolderTreeNode({ id: 'folder-1', userPermission: sourcePermission }),
+            ],
+          }),
+        ],
+      };
+      const { result } = renderHook(() => usePageActionEligibility(page, 'admin', true));
+      expect(result.current.move).toBe(sourcePermission === 'admin' ? 'allowed' : 'denied');
+    },
+  );
 
   it('keeps Move unresolved while source-folder permissions load or fail', () => {
     mocks.folders = { isSuccess: false, data: undefined };
@@ -161,21 +160,20 @@ describe('page action eligibility', () => {
     expect(result.current.move).toBe('denied');
   });
 
-  it.each([
-    'viewer',
-    'editor',
-    'admin',
-  ] as const)('checks administration of the source workspace (role: %s)', (role) => {
-    mocks.pages = {
-      isSuccess: true,
-      data: [createMockPageTreeNode({ id: page.id, workspaceAccess: true })],
-    };
-    mocks.memberships = { isSuccess: true, data: [{ ownerId: 'owner-1', role }] };
-    const { result } = renderHook(() =>
-      usePageActionEligibility({ ...page, parentId: null }, 'admin', true),
-    );
-    expect(result.current.move).toBe(role === 'admin' ? 'allowed' : 'denied');
-  });
+  it.each(['viewer', 'editor', 'admin'] as const)(
+    'checks administration of the source workspace (role: %s)',
+    (role) => {
+      mocks.pages = {
+        isSuccess: true,
+        data: [createMockPageTreeNode({ id: page.id, workspaceAccess: true })],
+      };
+      mocks.memberships = { isSuccess: true, data: [{ ownerId: 'owner-1', role }] };
+      const { result } = renderHook(() =>
+        usePageActionEligibility({ ...page, parentId: null }, 'admin', true),
+      );
+      expect(result.current.move).toBe(role === 'admin' ? 'allowed' : 'denied');
+    },
+  );
 
   it('allows a root page move from the source workspace admin grant', () => {
     mocks.memberships = { isSuccess: true, data: [{ ownerId: 'owner-1', role: 'admin' }] };

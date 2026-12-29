@@ -217,25 +217,25 @@ describe('PageContextMenu permissions', () => {
     );
   });
 
-  it.each([
-    'direct',
-    'public',
-  ] as const)('removes a directly shared viewer item via %s access', async (shareSource) => {
-    const user = userEvent.setup();
-    renderMenu({ permission: 'view', shareSource });
+  it.each(['direct', 'public'] as const)(
+    'removes a directly shared viewer item via %s access',
+    async (shareSource) => {
+      const user = userEvent.setup();
+      renderMenu({ permission: 'view', shareSource });
 
-    await user.click(lastButton('Remove for me'));
-    expect(mocks.removeFromView).not.toHaveBeenCalled();
-    expect(screen.getByText('Remove “Test page” from your view?')).toBeInTheDocument();
-    await user.click(lastButton('Remove for me'));
+      await user.click(lastButton('Remove for me'));
+      expect(mocks.removeFromView).not.toHaveBeenCalled();
+      expect(screen.getByText('Remove “Test page” from your view?')).toBeInTheDocument();
+      await user.click(lastButton('Remove for me'));
 
-    await waitFor(() =>
-      expect(mocks.removeFromView).toHaveBeenCalledWith(
-        expect.objectContaining({ id: 'page-1', shareSource }),
-      ),
-    );
-    expect(mocks.moveToTrash).not.toHaveBeenCalled();
-  });
+      await waitFor(() =>
+        expect(mocks.removeFromView).toHaveBeenCalledWith(
+          expect.objectContaining({ id: 'page-1', shareSource }),
+        ),
+      );
+      expect(mocks.moveToTrash).not.toHaveBeenCalled();
+    },
+  );
 
   it('does not offer personal removal for workspace-inherited access', () => {
     renderMenu({ permission: 'view', shareSource: 'workspace' });
@@ -305,16 +305,18 @@ describe('PageContextMenu permissions', () => {
   it.each([
     { createdBy: 'workspace-owner', allowRoot: true },
     { createdBy: 'current-user', allowRoot: false },
-  ])('sets root move availability to $allowRoot when the creator is $createdBy', async ({
-    createdBy,
-    allowRoot,
-  }) => {
-    mocks.memberships = [{ ownerId: 'workspace-owner', role: 'admin' }];
-    renderMenu({ permission: 'admin', ownerId: 'workspace-owner', createdBy });
-    await userEvent.click(screen.getByRole('button', { name: 'Move' }));
+  ])(
+    'sets root move availability to $allowRoot when the creator is $createdBy',
+    async ({ createdBy, allowRoot }) => {
+      mocks.memberships = [{ ownerId: 'workspace-owner', role: 'admin' }];
+      renderMenu({ permission: 'admin', ownerId: 'workspace-owner', createdBy });
+      await userEvent.click(screen.getByRole('button', { name: 'Move' }));
 
-    expect(mocks.moveDialogProps).toHaveBeenLastCalledWith(expect.objectContaining({ allowRoot }));
-  });
+      expect(mocks.moveDialogProps).toHaveBeenLastCalledWith(
+        expect.objectContaining({ allowRoot }),
+      );
+    },
+  );
 
   it('only loads move destinations and mounts the move dialog when requested', async () => {
     renderMenu({ permission: 'admin' });

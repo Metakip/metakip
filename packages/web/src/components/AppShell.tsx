@@ -17,8 +17,7 @@ import { Sidebar } from './Sidebar';
 import { Tooltip } from './Tooltip';
 
 export type AppShellContentState =
-  | { status: 'ready' }
-  | { status: 'loading'; content: ReactElement };
+  { status: 'ready' } | { status: 'loading'; content: ReactElement };
 
 export function AppShell({
   contentState = { status: 'ready' },

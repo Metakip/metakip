@@ -16,8 +16,7 @@ import { getEntityMetaUserIds } from './shareRecipients';
 import { purgeUnreferencedUploadsForPages } from './uploadCleanup';
 
 export type FolderTrashResult =
-  | { deleted: true }
-  | { requiresForce: true; childFolders: number; childPages: number };
+  { deleted: true } | { requiresForce: true; childFolders: number; childPages: number };
 
 async function requireEntityOwner(
   entityType: ShareEntityType,

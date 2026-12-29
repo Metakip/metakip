@@ -151,70 +151,73 @@ describe('CommentsPanel', () => {
   it.each([
     ['Ctrl+Enter', { ctrlKey: true }],
     ['Cmd+Enter', { metaKey: true }],
-  ])('creates an inline thread with %s and preserves its quote context', async (_shortcut, modifiers) => {
-    vi.mocked(apiFetch).mockImplementation(async (path, init) => {
-      if (path.includes('?status=')) return { data: [], nextCursor: null };
-      const body = JSON.parse(String(init?.body)) as { body: string; anchor?: unknown };
-      return {
-        thread: {
-          id: '00000000-0000-4000-8000-000000000003',
-          pageId,
-          anchor: body.anchor,
-          status: 'open',
-          createdBy: '00000000-0000-4000-8000-000000000001',
-          createdAt: '2026-10-01T00:00:00.000Z',
-          updatedAt: '2026-10-01T00:00:00.000Z',
-          resolvedBy: null,
-          resolvedAt: null,
-          comments: [
-            {
-              id: '00000000-0000-4000-8000-000000000004',
-              threadId: '00000000-0000-4000-8000-000000000003',
-              authorId: '00000000-0000-4000-8000-000000000001',
-              authorName: 'Reviewer',
-              authorImage: null,
-              body: body.body,
-              createdAt: '2026-10-01T00:00:00.000Z',
-              updatedAt: '2026-10-01T00:00:00.000Z',
-              deletedAt: null,
-            },
-          ],
-        },
-      };
-    });
+  ])(
+    'creates an inline thread with %s and preserves its quote context',
+    async (_shortcut, modifiers) => {
+      vi.mocked(apiFetch).mockImplementation(async (path, init) => {
+        if (path.includes('?status=')) return { data: [], nextCursor: null };
+        const body = JSON.parse(String(init?.body)) as { body: string; anchor?: unknown };
+        return {
+          thread: {
+            id: '00000000-0000-4000-8000-000000000003',
+            pageId,
+            anchor: body.anchor,
+            status: 'open',
+            createdBy: '00000000-0000-4000-8000-000000000001',
+            createdAt: '2026-10-01T00:00:00.000Z',
+            updatedAt: '2026-10-01T00:00:00.000Z',
+            resolvedBy: null,
+            resolvedAt: null,
+            comments: [
+              {
+                id: '00000000-0000-4000-8000-000000000004',
+                threadId: '00000000-0000-4000-8000-000000000003',
+                authorId: '00000000-0000-4000-8000-000000000001',
+                authorName: 'Reviewer',
+                authorImage: null,
+                body: body.body,
+                createdAt: '2026-10-01T00:00:00.000Z',
+                updatedAt: '2026-10-01T00:00:00.000Z',
+                deletedAt: null,
+              },
+            ],
+          },
+        };
+      });
 
-    render(
-      <CommentsPanel
-        pageId={pageId}
-        isDrawer
-        selectedAnchor={{ quote: 'important phrase', prefix: 'before ', suffix: ' after' }}
-        canModerate={false}
-        onClose={() => {}}
-        onClearSelection={() => {}}
-      />,
-    );
+      render(
+        <CommentsPanel
+          pageId={pageId}
+          isDrawer
+          selectedAnchor={{ quote: 'important phrase', prefix: 'before ', suffix: ' after' }}
+          canModerate={false}
+          onClose={() => {}}
+          onClearSelection={() => {}}
+        />,
+      );
 
-    const input = screen.getByRole('textbox', { name: 'New comment' });
-    expect(screen.getByText('Comment on selection')).toBeInTheDocument();
-    expect(screen.queryByText('important phrase')).not.toBeInTheDocument();
-    expect(screen.queryByText(/Plain text|0\/10,000/)).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Comment' }).querySelector('svg')).toBeNull();
-    fireEvent.change(input, {
-      target: { value: 'Please clarify this.' },
-    });
-    fireEvent.keyDown(input, { key: 'Enter', ...modifiers });
+      const input = screen.getByRole('textbox', { name: 'New comment' });
+      expect(screen.getByText('Comment on selection')).toBeInTheDocument();
+      expect(screen.queryByText('important phrase')).not.toBeInTheDocument();
+      expect(screen.queryByText(/Plain text|0\/10,000/)).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Comment' }).querySelector('svg')).toBeNull();
+      fireEvent.change(input, {
+        target: { value: 'Please clarify this.' },
+      });
+      fireEvent.keyDown(input, { key: 'Enter', ...modifiers });
 
-    await waitFor(() =>
-      expect(apiFetch).toHaveBeenCalledWith(
-        `/v1/pages/${pageId}/comments`,
-        expect.objectContaining({
-          method: 'POST',
-          body: JSON.stringify({
-            body: 'Please clarify this.',
-            anchor: { quote: 'important phrase', prefix: 'before ', suffix: ' after' },
+      await waitFor(() =>
+        expect(apiFetch).toHaveBeenCalledWith(
+          `/v1/pages/${pageId}/comments`,
+          expect.objectContaining({
+            method: 'POST',
+            body: JSON.stringify({
+              body: 'Please clarify this.',
+              anchor: { quote: 'important phrase', prefix: 'before ', suffix: ' after' },
+            }),
           }),
-        }),
-      ),
-    );
-  });
+        ),
+      );
+    },
+  );
 });

@@ -8,18 +8,21 @@ describe('sidebar capabilities', () => {
     ['workspace', 'admin', false, false],
     ['shared', 'edit', true, false],
     ['alias', 'admin', false, false],
-  ] as const)('derives move behavior for %s placement with %s permission', (placement, userPermission, sourceIsAdmin, canMove) => {
-    expect(
-      deriveSidebarCapabilities({
-        entityType: 'folder',
-        ownerId: 'owner',
-        userPermission,
-        currentUserId: 'viewer',
-        placement,
-        sourceIsAdmin,
-      }).canMove,
-    ).toBe(canMove);
-  });
+  ] as const)(
+    'derives move behavior for %s placement with %s permission',
+    (placement, userPermission, sourceIsAdmin, canMove) => {
+      expect(
+        deriveSidebarCapabilities({
+          entityType: 'folder',
+          ownerId: 'owner',
+          userPermission,
+          currentUserId: 'viewer',
+          placement,
+          sourceIsAdmin,
+        }).canMove,
+      ).toBe(canMove);
+    },
+  );
 
   it('allows child creation for folder editors but not page editors', () => {
     expect(

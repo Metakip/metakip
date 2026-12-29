@@ -7,10 +7,7 @@ export interface InitialQueryState {
 }
 
 export type InitialQueriesState =
-  | { status: 'loading' }
-  | { status: 'paused' }
-  | { status: 'error' }
-  | { status: 'ready' };
+  { status: 'loading' } | { status: 'paused' } | { status: 'error' } | { status: 'ready' };
 
 export function getInitialQueriesState(queries: InitialQueryState[]): InitialQueriesState {
   const initialQueries = queries.filter(({ data }) => data === undefined);

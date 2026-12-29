@@ -159,38 +159,38 @@ describe('PageActions', () => {
     mocks.removeFromView.mockResolvedValue(undefined);
   });
 
-  it.each([
-    false,
-    true,
-  ])('shares starred state and handlers across controls (%s)', async (saved) => {
-    mocks.stars = saved ? [starredEntity] : [];
-    const desktop = renderActions();
+  it.each([false, true])(
+    'shares starred state and handlers across controls (%s)',
+    async (saved) => {
+      mocks.stars = saved ? [starredEntity] : [];
+      const desktop = renderActions();
 
-    expect(screen.getByText(saved ? 'Unstar' : 'Star')).toBeInTheDocument();
-    await userEvent.click(
-      screen.getByRole('button', { name: saved ? 'Unstar page' : 'Star page' }),
-    );
-    desktop.unmount();
-    renderActions({ isDesktopLayout: false });
-    expect(screen.queryByRole('button', { name: /star page/i })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Page actions' }));
-    const menuItem = await screen.findByRole('menuitem', {
-      name: saved ? 'Unstar' : 'Star',
-    });
-    await userEvent.click(menuItem);
-
-    expect(mocks.toggleStar).toHaveBeenCalledTimes(2);
-    for (const [variables] of mocks.toggleStar.mock.calls) {
-      expect(variables).toEqual({
-        entityType: 'page',
-        entityId: page.id,
-        title: page.title,
-        icon: page.icon,
-        ownerId: page.ownerId,
-        isStarred: saved,
+      expect(screen.getByText(saved ? 'Unstar' : 'Star')).toBeInTheDocument();
+      await userEvent.click(
+        screen.getByRole('button', { name: saved ? 'Unstar page' : 'Star page' }),
+      );
+      desktop.unmount();
+      renderActions({ isDesktopLayout: false });
+      expect(screen.queryByRole('button', { name: /star page/i })).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Page actions' }));
+      const menuItem = await screen.findByRole('menuitem', {
+        name: saved ? 'Unstar' : 'Star',
       });
-    }
-  });
+      await userEvent.click(menuItem);
+
+      expect(mocks.toggleStar).toHaveBeenCalledTimes(2);
+      for (const [variables] of mocks.toggleStar.mock.calls) {
+        expect(variables).toEqual({
+          entityType: 'page',
+          entityId: page.id,
+          title: page.title,
+          icon: page.icon,
+          ownerId: page.ownerId,
+          isStarred: saved,
+        });
+      }
+    },
+  );
 
   it('matches page stars by entity type and ID', () => {
     mocks.stars = [{ ...starredEntity, entityType: 'folder' }];
@@ -243,36 +243,36 @@ describe('PageActions', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it.each([
-    false,
-    true,
-  ])('shares the comments callback and open state (%s)', async (commentsOpen) => {
-    const onToggleComments = vi.fn();
-    const desktop = renderActions({ commentsOpen, onToggleComments });
-    const button = screen.getByRole('button', {
-      name: commentsOpen ? 'Close comments' : 'Open comments',
-    });
-    expect(button).toHaveAttribute('aria-pressed', String(commentsOpen));
-    await userEvent.click(button);
-    desktop.unmount();
-    renderActions({ commentsOpen, onToggleComments, isDesktopLayout: false });
-    await userEvent.click(screen.getByRole('button', { name: 'Page actions' }));
-    await userEvent.click(
-      await screen.findByRole('menuitem', { name: commentsOpen ? 'Close comments' : 'Comments' }),
-    );
-    expect(onToggleComments).toHaveBeenCalledTimes(2);
-  });
+  it.each([false, true])(
+    'shares the comments callback and open state (%s)',
+    async (commentsOpen) => {
+      const onToggleComments = vi.fn();
+      const desktop = renderActions({ commentsOpen, onToggleComments });
+      const button = screen.getByRole('button', {
+        name: commentsOpen ? 'Close comments' : 'Open comments',
+      });
+      expect(button).toHaveAttribute('aria-pressed', String(commentsOpen));
+      await userEvent.click(button);
+      desktop.unmount();
+      renderActions({ commentsOpen, onToggleComments, isDesktopLayout: false });
+      await userEvent.click(screen.getByRole('button', { name: 'Page actions' }));
+      await userEvent.click(
+        await screen.findByRole('menuitem', { name: commentsOpen ? 'Close comments' : 'Comments' }),
+      );
+      expect(onToggleComments).toHaveBeenCalledTimes(2);
+    },
+  );
 
-  it.each([
-    true,
-    false,
-  ])('omits comments when it is unavailable (desktop: %s)', async (isDesktopLayout) => {
-    renderActions({ canComment: false, isDesktopLayout });
-    expect(screen.queryByRole('button', { name: /comments/i })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Page actions' }));
-    await screen.findByRole('menu');
-    expect(screen.queryByRole('menuitem', { name: /comments/i })).not.toBeInTheDocument();
-  });
+  it.each([true, false])(
+    'omits comments when it is unavailable (desktop: %s)',
+    async (isDesktopLayout) => {
+      renderActions({ canComment: false, isDesktopLayout });
+      expect(screen.queryByRole('button', { name: /comments/i })).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Page actions' }));
+      await screen.findByRole('menu');
+      expect(screen.queryByRole('menuitem', { name: /comments/i })).not.toBeInTheDocument();
+    },
+  );
 
   it('does not render account controls or load stars for anonymous visitors', () => {
     mocks.isAnonymous = true;
@@ -281,38 +281,38 @@ describe('PageActions', () => {
     expect(mocks.starQuery).toHaveBeenLastCalledWith({ enabled: false });
   });
 
-  it.each([
-    true,
-    false,
-  ])('does not mutate stars after the identity retires (desktop: %s)', async (isDesktopLayout) => {
-    const lifecycle = createIdentityLifecycle();
-    render(
-      <IdentityLifecycleProvider lifecycle={lifecycle}>
-        <ClipboardProvider>
-          <PageActions
-            page={page}
-            permission="admin"
-            onDeleted={vi.fn()}
-            isDesktopLayout={isDesktopLayout}
-            fullWidth={false}
-            onToggleFullWidth={vi.fn()}
-            canComment
-            commentsOpen={false}
-            commentsCount={0}
-            onToggleComments={vi.fn()}
-          />
-        </ClipboardProvider>
-      </IdentityLifecycleProvider>,
-    );
-    lifecycle.retire();
-    if (isDesktopLayout) {
-      await userEvent.click(screen.getByRole('button', { name: 'Star page' }));
-    } else {
-      await userEvent.click(screen.getByRole('button', { name: 'Page actions' }));
-      await userEvent.click(await screen.findByRole('menuitem', { name: 'Star' }));
-    }
-    expect(mocks.toggleStar).not.toHaveBeenCalled();
-  });
+  it.each([true, false])(
+    'does not mutate stars after the identity retires (desktop: %s)',
+    async (isDesktopLayout) => {
+      const lifecycle = createIdentityLifecycle();
+      render(
+        <IdentityLifecycleProvider lifecycle={lifecycle}>
+          <ClipboardProvider>
+            <PageActions
+              page={page}
+              permission="admin"
+              onDeleted={vi.fn()}
+              isDesktopLayout={isDesktopLayout}
+              fullWidth={false}
+              onToggleFullWidth={vi.fn()}
+              canComment
+              commentsOpen={false}
+              commentsCount={0}
+              onToggleComments={vi.fn()}
+            />
+          </ClipboardProvider>
+        </IdentityLifecycleProvider>,
+      );
+      lifecycle.retire();
+      if (isDesktopLayout) {
+        await userEvent.click(screen.getByRole('button', { name: 'Star page' }));
+      } else {
+        await userEvent.click(screen.getByRole('button', { name: 'Page actions' }));
+        await userEvent.click(await screen.findByRole('menuitem', { name: 'Star' }));
+      }
+      expect(mocks.toggleStar).not.toHaveBeenCalled();
+    },
+  );
 
   it.each([true, false])('offers each action only once (desktop: %s)', async (isDesktopLayout) => {
     renderActions({ isDesktopLayout });
@@ -399,20 +399,20 @@ describe('PageActions', () => {
     expect(await screen.findByRole('menuitem', { name: 'Move' })).toBeInTheDocument();
   });
 
-  it.each([
-    null,
-    'folder-1',
-  ])('calls the exit handler only after confirmed successful removal (parent: %s)', async (parentId) => {
-    const onDeleted = vi.fn();
-    renderActions({ page: { ...page, parentId }, onDeleted });
-    await userEvent.click(screen.getByRole('button', { name: 'Page actions' }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: 'Move to Trash' }));
+  it.each([null, 'folder-1'])(
+    'calls the exit handler only after confirmed successful removal (parent: %s)',
+    async (parentId) => {
+      const onDeleted = vi.fn();
+      renderActions({ page: { ...page, parentId }, onDeleted });
+      await userEvent.click(screen.getByRole('button', { name: 'Page actions' }));
+      await userEvent.click(await screen.findByRole('menuitem', { name: 'Move to Trash' }));
 
-    expect(onDeleted).not.toHaveBeenCalled();
-    expect(mocks.moveToTrash).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByRole('button', { name: 'Move to Trash' }));
+      expect(onDeleted).not.toHaveBeenCalled();
+      expect(mocks.moveToTrash).not.toHaveBeenCalled();
+      await userEvent.click(screen.getByRole('button', { name: 'Move to Trash' }));
 
-    await waitFor(() => expect(onDeleted).toHaveBeenCalledOnce());
-    expect(mocks.moveToTrash).toHaveBeenCalledOnce();
-  });
+      await waitFor(() => expect(onDeleted).toHaveBeenCalledOnce());
+      expect(mocks.moveToTrash).toHaveBeenCalledOnce();
+    },
+  );
 });

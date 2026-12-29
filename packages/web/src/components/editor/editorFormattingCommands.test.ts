@@ -49,15 +49,18 @@ describe('editor formatting commands', () => {
     ['handleItalic', '*', 'isItalicActive'],
     ['handleStrike', '~~', 'isStrikeActive'],
     ['handleCode', '`', 'isCodeActive'],
-  ] as const)('%s keeps selection-edge whitespace outside markup and toggles off again', (command, marker, active) => {
-    const { commands, editor } = createCommands(' hello ');
-    commands[command]();
-    expect(editor.state.doc.toString()).toBe(` ${marker}hello${marker} `);
-    expect(deriveActiveStates(editor.state)[active]).toBe(true);
-    commands[command]();
-    expect(editor.state.doc.toString()).toBe(' hello ');
-    editor.destroy();
-  });
+  ] as const)(
+    '%s keeps selection-edge whitespace outside markup and toggles off again',
+    (command, marker, active) => {
+      const { commands, editor } = createCommands(' hello ');
+      commands[command]();
+      expect(editor.state.doc.toString()).toBe(` ${marker}hello${marker} `);
+      expect(deriveActiveStates(editor.state)[active]).toBe(true);
+      commands[command]();
+      expect(editor.state.doc.toString()).toBe(' hello ');
+      editor.destroy();
+    },
+  );
 
   it.each([
     ['handleBold', '**hello**'],
@@ -66,26 +69,27 @@ describe('editor formatting commands', () => {
     ['handleItalic', '_hello_'],
     ['handleStrike', '~~hello~~'],
     ['handleCode', '`hello`'],
-  ] as const)('%s removes existing formatting when the entire markup is selected', (command, source) => {
-    const { commands, editor } = createCommands(source);
-    commands[command]();
-    expect(editor.state.doc.toString()).toBe('hello');
-    editor.destroy();
-  });
+  ] as const)(
+    '%s removes existing formatting when the entire markup is selected',
+    (command, source) => {
+      const { commands, editor } = createCommands(source);
+      commands[command]();
+      expect(editor.state.doc.toString()).toBe('hello');
+      editor.destroy();
+    },
+  );
 
-  it.each([
-    'handleBold',
-    'handleItalic',
-    'handleStrike',
-    'handleCode',
-  ] as const)('%s can cancel a collapsed empty toggle', (command) => {
-    const { commands, editor } = createCommands('');
-    commands[command]();
-    commands[command]();
-    expect(editor.state.doc.toString()).toBe('');
-    expect(editor.state.selection.main.head).toBe(0);
-    editor.destroy();
-  });
+  it.each(['handleBold', 'handleItalic', 'handleStrike', 'handleCode'] as const)(
+    '%s can cancel a collapsed empty toggle',
+    (command) => {
+      const { commands, editor } = createCommands('');
+      commands[command]();
+      commands[command]();
+      expect(editor.state.doc.toString()).toBe('');
+      expect(editor.state.selection.main.head).toBe(0);
+      editor.destroy();
+    },
+  );
 
   it('combines bold and italic without removing the other style', () => {
     const { commands, editor } = createCommands('hello');
