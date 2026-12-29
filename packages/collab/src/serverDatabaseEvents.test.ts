@@ -115,15 +115,9 @@ describe('collab server database event publication', () => {
         page: { id: string; title: string },
         mutate: () => Promise<unknown>,
       ): Promise<void> => {
-        let markReached: (() => void) | undefined;
-        let release: (() => void) | undefined;
-        const reached = new Promise<void>((resolve) => {
-          markReached = resolve;
-        });
-        const released = new Promise<void>((resolve) => {
-          release = resolve;
-        });
-        grantBarrier = { reached: () => markReached?.(), release: released };
+        const reached = Promise.withResolvers<void>();
+        const released = Promise.withResolvers<void>();
+        grantBarrier = { reached: reached.resolve, release: released.promise };
         await pool.query("select pg_notify('share_event', $1)", [
           JSON.stringify({
             type: 'grant_received',
@@ -137,13 +131,13 @@ describe('collab server database event publication', () => {
           }),
         ]);
         await Promise.race([
-          reached,
+          reached.promise,
           sleep(5_000).then(() => {
             throw new Error('Timed out waiting for canonical grant validation');
           }),
         ]);
         await mutate();
-        release?.();
+        released.resolve();
         await waitFor(
           () =>
             eventDebug.mock.calls.some((call: unknown[]) =>

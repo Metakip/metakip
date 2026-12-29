@@ -3,20 +3,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { createCoalescingTaskQueue } from './coalescingTaskQueue';
 import { getShareEventQueueKey, mergeShareEventMetadata } from './notificationRuntime';
 
-function deferred(): { promise: Promise<void>; resolve: () => void } {
-  let resolvePromise: (() => void) | undefined;
-  const promise = new Promise<void>((resolve) => {
-    resolvePromise = resolve;
-  });
-  return {
-    promise,
-    resolve: () => resolvePromise?.(),
-  };
-}
-
 describe('createCoalescingTaskQueue', () => {
   it('keeps only the latest pending task for a key', async () => {
-    const firstTask = deferred();
+    const firstTask = Promise.withResolvers<void>();
     const handled: string[] = [];
     const queue = createCoalescingTaskQueue<{ key: string; value: string }>({
       maxPending: 4,
@@ -40,7 +29,7 @@ describe('createCoalescingTaskQueue', () => {
   });
 
   it('merges pending tasks with the same key when a merge strategy is provided', async () => {
-    const firstTask = deferred();
+    const firstTask = Promise.withResolvers<void>();
     const handled: Array<{ key: string; values: string[] }> = [];
     const queue = createCoalescingTaskQueue<{ key: string; values: string[] }>({
       maxPending: 4,
@@ -70,7 +59,7 @@ describe('createCoalescingTaskQueue', () => {
   });
 
   it('retains the latest same-key event queued behind an in-flight handler', async () => {
-    const activeTask = deferred();
+    const activeTask = Promise.withResolvers<void>();
     const handled: ShareEventPayload[] = [];
     const targetUserId = crypto.randomUUID();
     const pageId = crypto.randomUUID();
@@ -135,7 +124,7 @@ describe('createCoalescingTaskQueue', () => {
   });
 
   it('waits for the active task after stopping and discards pending work', async () => {
-    const activeTask = deferred();
+    const activeTask = Promise.withResolvers<void>();
     const handled: string[] = [];
     const queue = createCoalescingTaskQueue<{ key: string }>({
       maxPending: 2,
@@ -165,7 +154,7 @@ describe('createCoalescingTaskQueue', () => {
   });
 
   it('finishes pending work when draining before shutdown', async () => {
-    const activeTask = deferred();
+    const activeTask = Promise.withResolvers<void>();
     const handled: string[] = [];
     const queue = createCoalescingTaskQueue<{ key: string }>({
       maxPending: 2,
@@ -209,7 +198,7 @@ describe('createCoalescingTaskQueue', () => {
   });
 
   it('retries a failed canonical refresh without losing overflowed work', async () => {
-    const firstTask = deferred();
+    const firstTask = Promise.withResolvers<void>();
     const handleOverflow = vi
       .fn<() => Promise<void>>()
       .mockRejectedValueOnce(new Error('database unavailable'))
@@ -235,8 +224,8 @@ describe('createCoalescingTaskQueue', () => {
   });
 
   it('replaces an oversized backlog with a canonical refresh', async () => {
-    const firstTask = deferred();
-    const overflowTask = deferred();
+    const firstTask = Promise.withResolvers<void>();
+    const overflowTask = Promise.withResolvers<void>();
     const handled: string[] = [];
     const handleOverflow = vi.fn(async () => overflowTask.promise);
     const queue = createCoalescingTaskQueue<{ key: string }>({

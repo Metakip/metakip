@@ -59,21 +59,15 @@ describe('active document content reconciliation', () => {
     const contentLock = createDocumentContentLock();
     let stored = Buffer.from('loaded state');
     let loaded = Buffer.from('loaded state');
-    let releaseSave: (() => void) | undefined;
-    const saveMayFinish = new Promise<void>((resolve) => {
-      releaseSave = resolve;
-    });
-    let saveStarted: (() => void) | undefined;
-    const saveHasStarted = new Promise<void>((resolve) => {
-      saveStarted = resolve;
-    });
+    const saveMayFinish = Promise.withResolvers<void>();
+    const saveStarted = Promise.withResolvers<void>();
     const save = contentLock.run(pageId, async () => {
       stored = Buffer.from('saved state');
-      saveStarted?.();
-      await saveMayFinish;
+      saveStarted.resolve();
+      await saveMayFinish.promise;
       loaded = stored;
     });
-    await saveHasStarted;
+    await saveStarted.promise;
 
     const blockDocumentForReload = vi.fn();
     const reconciliation = reconcileActiveDocumentContent({
@@ -88,7 +82,7 @@ describe('active document content reconciliation', () => {
       blockDocumentForReload,
     });
 
-    releaseSave?.();
+    saveMayFinish.resolve();
     await Promise.all([save, reconciliation]);
 
     expect(blockDocumentForReload).not.toHaveBeenCalled();
@@ -98,19 +92,13 @@ describe('active document content reconciliation', () => {
     const blockedPageId = '00000000-0000-4000-8000-000000000001';
     const changedPageId = '00000000-0000-4000-8000-000000000002';
     const contentLock = createDocumentContentLock();
-    let releaseSave: (() => void) | undefined;
-    const saveMayFinish = new Promise<void>((resolve) => {
-      releaseSave = resolve;
-    });
-    let saveStarted: (() => void) | undefined;
-    const saveHasStarted = new Promise<void>((resolve) => {
-      saveStarted = resolve;
-    });
+    const saveMayFinish = Promise.withResolvers<void>();
+    const saveStarted = Promise.withResolvers<void>();
     const save = contentLock.run(blockedPageId, async () => {
-      saveStarted?.();
-      await saveMayFinish;
+      saveStarted.resolve();
+      await saveMayFinish.promise;
     });
-    await saveHasStarted;
+    await saveStarted.promise;
 
     const blockDocumentForReload = vi.fn();
     const reconciliation = reconcileActiveDocumentContent({
@@ -143,7 +131,7 @@ describe('active document content reconciliation', () => {
         'Document reload required',
       );
     });
-    releaseSave?.();
+    saveMayFinish.resolve();
     await Promise.all([save, reconciliation]);
   });
 });

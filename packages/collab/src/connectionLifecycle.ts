@@ -68,16 +68,14 @@ export function removePendingWriteAdmission(
 }
 
 export function createEstablishmentGate(): EstablishmentGate {
-  let resolveReady: ((allowed: boolean) => void) | undefined;
+  const { promise: ready, resolve } = Promise.withResolvers<boolean>();
   const gate: EstablishmentGate = {
     state: 'pending',
-    ready: new Promise<boolean>((resolve) => {
-      resolveReady = resolve;
-    }),
+    ready,
     settle(allowed) {
       if (gate.state !== 'pending') return;
       gate.state = allowed ? 'established' : 'rejected';
-      resolveReady?.(allowed);
+      resolve(allowed);
     },
   };
   return gate;
