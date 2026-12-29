@@ -1,25 +1,15 @@
-import { existsSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MAX_YDOC_BYTES } from '@metakip/shared';
 import { createYjsDocWithTitle } from '@metakip/shared/markdown-yjs';
-import { config } from 'dotenv';
+import { loadEnv } from '@metakip/shared/node/load-env';
 import pg, { type PoolClient } from 'pg';
 import { remark } from 'remark';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import * as Y from 'yjs';
 
-const currentDir = dirname(fileURLToPath(import.meta.url));
-const candidateEnvPaths = [
-  resolve(process.cwd(), '.env'),
-  resolve(currentDir, '../../.env'),
-  resolve(currentDir, '../../../../.env'),
-];
-const selectedEnvPath = candidateEnvPaths.find((envPath) => existsSync(envPath));
-
-if (selectedEnvPath) config({ path: selectedEnvPath });
-else config();
+loadEnv(fileURLToPath(new URL('../../', import.meta.url)));
 
 const EDITOR_CONTENT_MIGRATION = 'milkdown_to_codemirror_markdown_v1';
 

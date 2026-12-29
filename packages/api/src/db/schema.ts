@@ -60,7 +60,8 @@ export const accounts = pgTable(
     id: text('id').default(sql`gen_random_uuid()::text`).primaryKey(),
     accountId: text('account_id').notNull(),
     providerId: text('provider_id').notNull(),
-    issuer: text('issuer').notNull(),
+    // Retain issuer values from Better Auth 1.7.0–1.7.2 for existing accounts.
+    issuer: text('issuer'),
     userId: uuid('user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
@@ -75,8 +76,8 @@ export const accounts = pgTable(
     updatedAt: timestamp('updated_at').notNull(),
   },
   (table) => ({
-    issuerAccountUnique: unique('accounts_issuer_account_id_unique').on(
-      table.issuer,
+    providerAccountUnique: unique('accounts_provider_account_id_unique').on(
+      table.providerId,
       table.accountId,
     ),
   }),
@@ -701,7 +702,8 @@ export const pageVersions = pgTable(
     })('content').notNull(),
     title: text('title'),
     createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
-    createdAt: timestamp('created_at').defaultNow(),
+    // Versions and templates expose PostgreSQL wall time, including microseconds, without a UTC suffix.
+    createdAt: timestamp('created_at', { mode: 'string' }).defaultNow(),
   },
   (table) => ({
     titleLength: check(
@@ -811,14 +813,10 @@ export const templates = pgTable('templates', {
   title: text('title').notNull(),
   icon: text('icon'),
   description: text('description'),
-  contentBlocks: customType<{ data: unknown; notNull: true; default: false }>({
-    dataType() {
-      return 'jsonb';
-    },
-  })('content_blocks').notNull(),
+  contentBlocks: jsonb('content_blocks').$type<unknown[]>().notNull(),
   createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
-  createdAt: timestamp('created_at').defaultNow(),
-  updatedAt: timestamp('updated_at').defaultNow(),
+  createdAt: timestamp('created_at', { mode: 'string' }).defaultNow(),
+  updatedAt: timestamp('updated_at', { mode: 'string' }).defaultNow(),
 });
 
 export const commentReplies = pgTable(

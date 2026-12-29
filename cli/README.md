@@ -71,7 +71,9 @@ Installer configuration:
 | `METAKIP_PROFILE_PATH` | Override the PowerShell profile modified on Windows. |
 | `METAKIP_HTTP_TIMEOUT_SECONDS` | Set a positive timeout for each installer download. |
 
-Go users can also install from source:
+Building or installing from source requires Go 1.26 or later (previously 1.24).
+If automatic toolchain downloads are disabled, install Go 1.26 or later first.
+The standalone binaries do not require Go.
 
 ```sh
 go install github.com/Metakip/metakip/cli@latest

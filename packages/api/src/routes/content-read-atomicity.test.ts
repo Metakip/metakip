@@ -1,97 +1,16 @@
 import { sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
-import { db } from '../db/connection';
-import { executeQuery, type QueryExecutor } from '../db/query';
-import { testQuery as query } from '../db/testQuery';
-import { createTestApp, createTestPage, createTestSession, createTestUser } from '../test-utils';
-import { lockWorkspaceAccessMutation } from '../utils/share-access';
-
-async function waitForBlockedPid(blockerPid: number): Promise<number> {
-  for (let attempt = 0; attempt < 200; attempt += 1) {
-    const result = await query<{ pid: number }>(
-      `select pid
-       from pg_stat_activity
-       where $1 = any(pg_blocking_pids(pid))
-       order by pid
-       limit 1`,
-      [blockerPid],
-    );
-    const pid = result.rows[0]?.pid;
-    if (pid !== undefined) return pid;
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  }
-  throw new Error(`Timed out waiting for a request blocked by PID ${blockerPid}`);
-}
-
-async function runContentReadBarrier(options: {
-  table: 'connections' | 'page_versions';
-  request: (pageId: string, sessionCookie: string) => Response | Promise<Response>;
-  insertSecret: (executor: QueryExecutor, pageId: string, ownerId: string) => Promise<void>;
-}): Promise<{ response: Response; pageId: string; sessionCookie: string }> {
-  const owner = await createTestUser();
-  const viewer = await createTestUser();
-  const page = await createTestPage(owner.id);
-  const session = await createTestSession(viewer.id);
-  await query(
-    `insert into shares (
-       entity_type, entity_id, shared_by, recipient_user_id, permission
-     ) values ('page', $1, $2, $3, 'view')`,
-    [page.id, owner.id, viewer.id],
-  );
-
-  let releaseTableLock = (): void => undefined;
-  let reportBlockerPid = (_pid: number): void => undefined;
-  const tableLockReleased = new Promise<void>((resolve) => {
-    releaseTableLock = resolve;
-  });
-  const blockerReady = new Promise<number>((resolve) => {
-    reportBlockerPid = resolve;
-  });
-  const tableBlocker = db.transaction(async (tx) => {
-    await executeQuery(tx, sql.raw(`lock table ${options.table} in access exclusive mode`));
-    const pidResult = await executeQuery<{ pid: number }>(
-      tx,
-      sql.raw('select pg_backend_pid() as pid'),
-    );
-    const pid = pidResult.rows[0]?.pid;
-    if (!pid) throw new Error('Failed to resolve content read blocker PID');
-    reportBlockerPid(pid);
-    await tableLockReleased;
-  });
-
-  const blockerPid = await blockerReady;
-  const responsePromise = Promise.resolve(options.request(page.id, session.Cookie));
-  const responsePid = await waitForBlockedPid(blockerPid);
-  const mutationPromise = db.transaction(async (tx) => {
-    await lockWorkspaceAccessMutation(tx, owner.id);
-    await executeQuery(
-      tx,
-      sql`delete from shares
-       where entity_type = 'page' and entity_id = ${page.id} and recipient_user_id = ${viewer.id}`,
-    );
-    await options.insertSecret(tx, page.id, owner.id);
-  });
-
-  let orchestrationError: unknown = null;
-  try {
-    await waitForBlockedPid(responsePid);
-  } catch (error) {
-    orchestrationError = error;
-  } finally {
-    releaseTableLock();
-    await tableBlocker;
-  }
-  const response = await responsePromise;
-  await mutationPromise;
-  if (orchestrationError) throw orchestrationError;
-  return { response, pageId: page.id, sessionCookie: session.Cookie };
-}
+import { executeQuery } from '../db/query';
+import { runPageReadBarrier } from '../test-support/pageReadBarrier';
+import { createTestApp } from '../test-utils';
 
 describe('access-controlled content read atomicity', () => {
   it('does not return versions created after the reader is revoked', async () => {
     const app = await createTestApp();
-    const result = await runContentReadBarrier({
+    const result = await runPageReadBarrier({
       table: 'page_versions',
+      permission: 'view',
+      mutationWaitsOn: 'reader',
       request: (pageId, sessionCookie) =>
         app.request(`/api/pages/${pageId}/versions`, {
           headers: { Cookie: sessionCookie },
@@ -117,8 +36,10 @@ describe('access-controlled content read atomicity', () => {
 
   it('does not return outgoing link metadata created after the reader is revoked', async () => {
     const app = await createTestApp();
-    const result = await runContentReadBarrier({
+    const result = await runPageReadBarrier({
       table: 'connections',
+      permission: 'view',
+      mutationWaitsOn: 'reader',
       request: (pageId, sessionCookie) =>
         app.request(`/api/backlinks/outgoing?pageId=${pageId}`, {
           headers: { Cookie: sessionCookie },

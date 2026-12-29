@@ -243,6 +243,8 @@ jobs:
           DATABASE_URL: postgresql://metakip:password@localhost:5432/metakip
           BETTER_AUTH_SECRET: test-secret-that-is-at-least-32-characters-long
           COLLAB_INTERNAL_SECRET: test-collaboration-internal-secret
+          MCP_API_INTERNAL_SECRET: test-mcp-internal-secret-at-least-32-characters
+          INVITATION_TOKEN_ENCRYPTION_KEY: test-invitation-token-encryption-key-at-least-32-characters
           FRONTEND_URL: http://localhost:5173
           PORT: 3001
           NODE_ENV: development

@@ -1,5 +1,7 @@
 import { MAX_PAGE_TITLE_LENGTH } from '@metakip/shared';
-import { describe, expect, it } from 'vitest';
+import { Client } from 'pg';
+import { describe, expect, it, vi } from 'vitest';
+import { testQuery } from '../db/testQuery';
 import {
   createTestApp,
   createTestPage,
@@ -31,7 +33,12 @@ describe('versions API', () => {
       const user = await createTestUser();
       const session = await createTestSession(user.id);
       const page = await createTestPage(user.id);
-      await createTestVersion(page.id, user.id, { title: 'v1' });
+      const version = await createTestVersion(page.id, user.id, { title: 'v1' });
+      const createdAt = '2026-01-01 12:00:00.123456';
+      await testQuery('update page_versions set created_at = $1 where id = $2', [
+        createdAt,
+        version.id,
+      ]);
 
       const res = await app.request(`/api/pages/${page.id}/versions`, {
         headers: { Cookie: session.Cookie },
@@ -42,6 +49,7 @@ describe('versions API', () => {
       expect(Array.isArray(body)).toBe(true);
       expect(body.length).toBeGreaterThanOrEqual(1);
       expect(body[0].title).toBe('v1');
+      expect(body[0].createdAt).toBe(createdAt);
     });
 
     it('returns 404 for non-existent page', async () => {
@@ -77,6 +85,10 @@ describe('versions API', () => {
       expect(res.status).toBe(200);
       const body = await res.json();
       expect(body.title).toBe('Snapshot');
+      const { rows } = await testQuery('select created_at::text from page_versions where id = $1', [
+        body.id,
+      ]);
+      expect(rows).toEqual([{ created_at: body.createdAt }]);
     });
 
     it('returns 400 when title is missing', async () => {
@@ -143,6 +155,40 @@ describe('versions API', () => {
   });
 
   describe('POST /api/pages/:pageId/versions/:versionId/restore', () => {
+    it('notifies on both restores but only increments the revision when the title changes', async () => {
+      const app = await createTestApp();
+      const user = await createTestUser();
+      const session = await createTestSession(user.id);
+      const page = await createTestPage(user.id, { title: 'Before' });
+      const version = await createTestVersion(page.id, user.id, { title: 'After' });
+      const listener = new Client({ connectionString: process.env.DATABASE_URL });
+      const notifications: string[] = [];
+      listener.on('notification', ({ payload }) => {
+        if (payload) notifications.push(payload);
+      });
+      await listener.connect();
+      try {
+        await listener.query('listen page_renamed');
+        for (const count of [1, 2]) {
+          const res = await app.request(`/api/pages/${page.id}/versions/${version.id}/restore`, {
+            method: 'POST',
+            headers: { Cookie: session.Cookie },
+          });
+          expect(res.status).toBe(200);
+          expect(await res.json()).toEqual({ id: page.id, title: 'After' });
+          const { rows } = await testQuery(
+            'select title_revision::int as revision from pages where id = $1',
+            [page.id],
+          );
+          expect(rows[0]?.revision).toBe(1);
+          await vi.waitFor(() => expect(notifications).toHaveLength(count));
+          expect(notifications.at(-1)).toBe(JSON.stringify({ pageId: page.id }));
+        }
+      } finally {
+        await listener.end();
+      }
+    });
+
     it('restores a page to a previous version', async () => {
       const app = await createTestApp();
       const user = await createTestUser();

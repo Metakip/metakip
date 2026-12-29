@@ -104,6 +104,7 @@ describe('Mermaid preview', () => {
   it('keeps a diagram indexed when unrelated prose in a long list changes', () => {
     const source = `${'- prose\n'.repeat(80)}- \`\`\`mermaid\n  flowchart LR\n  A --> B\n  \`\`\``;
     const view = createView(source);
+    expect(forceParsing(view, source.length, 1000)).toBe(true);
     const before = view.state.field(mermaidPreviewField).blocks.iter().value;
     expect(before).not.toBeNull();
 
@@ -117,6 +118,7 @@ describe('Mermaid preview', () => {
   it('does not rebuild sibling diagrams after a list item changes structure', () => {
     const source = `${'- prose\n'.repeat(80)}- \`\`\`mermaid\n  flowchart LR\n  A --> B\n  \`\`\``;
     const view = createView(source);
+    expect(forceParsing(view, source.length, 1000)).toBe(true);
     const before = view.state.field(mermaidPreviewField).blocks.iter().value;
     expect(before).not.toBeNull();
 

@@ -10,11 +10,11 @@
     "./fonts.css": "./fonts.css"
   },
   "dependencies": {
-    "@fontsource/inter": "5.2.8"
+    "@fontsource/inter": "6.0.1"
   },
   "devDependencies": {
-    "jszip": "^3.10.1",
-    "sharp": "^0.35.3"
+    "jszip": "^3.10.2",
+    "sharp": "^0.35.6"
   },
   "scripts": {
     "generate:brand-assets": "node scripts/generate-brand-assets.mjs",

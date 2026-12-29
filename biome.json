@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.4.15/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",
   "assist": {
     "actions": {
       "source": {
@@ -31,7 +31,7 @@
   "linter": {
     "enabled": true,
     "rules": {
-      "recommended": true,
+      "preset": "recommended",
       "correctness": {
         "noUnusedVariables": "error",
         "noUnusedImports": "error"
@@ -54,6 +54,7 @@
   "files": {
     "includes": [
       "**/*",
+      "!**/*.{md,yml,yaml,svg}",
       "!**/playwright-report",
       "!e2e/playwright",
       "!docs/openapi.json",
@@ -62,6 +63,14 @@
     ]
   },
   "overrides": [
+    {
+      "includes": ["**/*.astro"],
+      "linter": { "rules": { "correctness": { "noUnusedVariables": "off" } } }
+    },
+    {
+      "includes": ["packages/web/src/test-utils/**/*.tsx", "packages/web/src/**/*.test.{ts,tsx}"],
+      "linter": { "rules": { "correctness": { "noComponentHookFactories": "off" } } }
+    },
     {
       "includes": ["packages/web/src/components/sidebar/PageTreeRow.tsx"],
       "linter": {

@@ -1,22 +1,10 @@
-import { existsSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { config } from 'dotenv';
 import { defineConfig } from 'drizzle-kit';
+// Drizzle also runs before shared has been built.
+import { loadEnv } from '../shared/src/node/loadEnv';
 
-const currentDir = dirname(fileURLToPath(import.meta.url));
-const candidateEnvPaths = [
-  resolve(process.cwd(), '.env'),
-  resolve(currentDir, '.env'),
-  resolve(currentDir, '../../.env'),
-];
-const selectedEnvPath = candidateEnvPaths.find((envPath) => existsSync(envPath));
-
-if (selectedEnvPath) {
-  config({ path: selectedEnvPath });
-} else {
-  config();
-}
+loadEnv(dirname(fileURLToPath(import.meta.url)));
 
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) {

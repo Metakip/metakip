@@ -70,6 +70,8 @@ function createMcpPlugins(): BetterAuthPlugin[] {
         ],
         allowDynamicClientRegistration: true,
         allowUnauthenticatedClientRegistration: true,
+        // Desktop MCP clients often omit application_type for loopback callbacks.
+        clientRegistrationDefaultApplicationType: 'infer',
       }),
     ),
     cimd({

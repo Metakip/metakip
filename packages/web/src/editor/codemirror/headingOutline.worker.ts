@@ -1,8 +1,12 @@
-import { parseEditorHeadingSyntax } from './headingSyntax';
+import { type HeadingSyntax, parseEditorHeadingSyntax } from './headingSyntax';
 
-type Request = { generation: number; markdown: string };
+export type OutlineRequest = { generation: number; markdown: string };
+export type OutlineResponse = { generation: number; headings: HeadingSyntax[] };
 
-self.onmessage = (event: MessageEvent<Request>) => {
-  const { generation, markdown } = event.data;
-  self.postMessage({ generation, headings: parseEditorHeadingSyntax(markdown) });
+self.onmessage = ({ data }: MessageEvent<OutlineRequest>) => {
+  const { generation, markdown } = data;
+  self.postMessage({
+    generation,
+    headings: parseEditorHeadingSyntax(markdown),
+  } satisfies OutlineResponse);
 };

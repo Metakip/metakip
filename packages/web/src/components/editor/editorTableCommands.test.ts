@@ -33,16 +33,19 @@ describe('editor table commands', () => {
       '| :--- | :---: | --- | ---: |',
       '| Left |  | New | Right |',
     ],
-  ] as const)('targets an empty middle cell with %s and focuses the inserted cell', (command, header, separator, body) => {
-    const document = '| A | B | C |\n| :--- | :---: | ---: |\n| Left |  | Right |';
-    const { commands, editor } = createTableEditor(document, document.indexOf('|  |') + 2);
+  ] as const)(
+    'targets an empty middle cell with %s and focuses the inserted cell',
+    (command, header, separator, body) => {
+      const document = '| A | B | C |\n| :--- | :---: | ---: |\n| Left |  | Right |';
+      const { commands, editor } = createTableEditor(document, document.indexOf('|  |') + 2);
 
-    commands[command]();
-    editor.dispatch({ changes: { from: editor.state.selection.main.head, insert: 'New' } });
+      commands[command]();
+      editor.dispatch({ changes: { from: editor.state.selection.main.head, insert: 'New' } });
 
-    expect(editor.state.doc.toString()).toBe([header, separator, body].join('\n'));
-    editor.destroy();
-  });
+      expect(editor.state.doc.toString()).toBe([header, separator, body].join('\n'));
+      editor.destroy();
+    },
+  );
 
   it('uses the correct column when the caret is in cell padding', () => {
     const document = '| A | B |\n| --- | --- |\n| First | Second |';

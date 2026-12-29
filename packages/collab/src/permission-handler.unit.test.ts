@@ -63,21 +63,15 @@ describe('handleShareEvent', () => {
     const server = createServerWithDocuments(
       new Map([[ACTIVE_PAGE_ID, createDocument([targetConnection, otherConnection])]]),
     );
-    let releaseFirstQuery: (() => void) | undefined;
-    const firstQueryBarrier = new Promise<void>((resolve) => {
-      releaseFirstQuery = resolve;
-    });
-    let markFirstQueryStarted: (() => void) | undefined;
-    const firstQueryStarted = new Promise<void>((resolve) => {
-      markFirstQueryStarted = resolve;
-    });
+    const firstQueryBarrier = Promise.withResolvers<void>();
+    const firstQueryStarted = Promise.withResolvers<void>();
     let permissionQueryCount = 0;
     const query = vi.fn(async (sql: string, params?: unknown[]) => {
       if (!sql.includes('get_effective_page_permission')) return { rows: [] };
       permissionQueryCount++;
       if (permissionQueryCount === 1) {
-        markFirstQueryStarted?.();
-        await firstQueryBarrier;
+        firstQueryStarted.resolve();
+        await firstQueryBarrier.promise;
       }
       const userIds = params?.[1] as string[];
       const pageIds = params?.[0] as string[];
@@ -106,8 +100,8 @@ describe('handleShareEvent', () => {
       pool,
       createLogger(),
     );
-    await firstQueryStarted;
-    releaseFirstQuery?.();
+    await firstQueryStarted.promise;
+    firstQueryBarrier.resolve();
     await staleEvent;
     await handleShareEvent(
       server,
@@ -192,14 +186,8 @@ describe('handleShareEvent', () => {
     const server = createServerWithDocuments(
       new Map([[ACTIVE_PAGE_ID, createDocument([connection])]]),
     );
-    let releaseOlderQuery: (() => void) | undefined;
-    const olderQueryBarrier = new Promise<void>((resolve) => {
-      releaseOlderQuery = resolve;
-    });
-    let markOlderQueryStarted: (() => void) | undefined;
-    const olderQueryStarted = new Promise<void>((resolve) => {
-      markOlderQueryStarted = resolve;
-    });
+    const olderQueryBarrier = Promise.withResolvers<void>();
+    const olderQueryStarted = Promise.withResolvers<void>();
     let permissionQueryCount = 0;
     const pool = {
       query: vi.fn(async (sql: string, params?: unknown[]) => {
@@ -207,8 +195,8 @@ describe('handleShareEvent', () => {
         permissionQueryCount++;
         const thisQuery = permissionQueryCount;
         if (thisQuery === 1) {
-          markOlderQueryStarted?.();
-          await olderQueryBarrier;
+          olderQueryStarted.resolve();
+          await olderQueryBarrier.promise;
         }
         const userIds = params?.[1] as string[];
         const pageIds = params?.[0] as string[];
@@ -235,7 +223,7 @@ describe('handleShareEvent', () => {
       pool,
       createLogger(),
     );
-    await olderQueryStarted;
+    await olderQueryStarted.promise;
     await handleShareEvent(
       server,
       {
@@ -248,7 +236,7 @@ describe('handleShareEvent', () => {
       pool,
       createLogger(),
     );
-    releaseOlderQuery?.();
+    olderQueryBarrier.resolve();
     await delayedOlderQuery;
 
     expect(connection.context.permission).toBe('view');

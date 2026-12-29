@@ -216,12 +216,8 @@ describe('usePageTitle', () => {
   });
 
   it('does not retry a title request after its identity retires', async () => {
-    let resolveFirstRequest: ((response: Response) => void) | undefined;
-    fetchMock.mockReturnValueOnce(
-      new Promise<Response>((resolve) => {
-        resolveFirstRequest = resolve;
-      }),
-    );
+    const firstRequest = Promise.withResolvers<Response>();
+    fetchMock.mockReturnValueOnce(firstRequest.promise);
     const lifecycle = createIdentityLifecycle();
     const wrapper = ({ children }: { children: ReactNode }) =>
       React.createElement(
@@ -236,7 +232,7 @@ describe('usePageTitle', () => {
 
     lifecycle.retire();
     await act(async () => {
-      resolveFirstRequest?.({ ok: false, status: 401 } as Response);
+      firstRequest.resolve(new Response(null, { status: 401 }));
       await Promise.resolve();
     });
 

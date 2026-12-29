@@ -57,17 +57,11 @@ describe('internal content command admission', () => {
     } as unknown as InternalContentCommandOptions;
     const handle = createInternalContentCommands(options);
 
-    let markFirstBodyStarted: (() => void) | undefined;
-    const firstBodyStarted = new Promise<void>((resolve) => {
-      markFirstBodyStarted = resolve;
-    });
-    let finishFirstBody: (() => void) | undefined;
-    const firstBodyCanFinish = new Promise<void>((resolve) => {
-      finishFirstBody = resolve;
-    });
+    const firstBodyStarted = Promise.withResolvers<void>();
+    const firstBodyCanFinish = Promise.withResolvers<void>();
     async function* firstBody(): AsyncGenerator<Uint8Array> {
-      markFirstBodyStarted?.();
-      await firstBodyCanFinish;
+      firstBodyStarted.resolve();
+      await firstBodyCanFinish.promise;
       yield Buffer.from('{}');
     }
     let oversizedBodyRead = false;
@@ -81,7 +75,7 @@ describe('internal content command admission', () => {
       commandRequest(pageId, userId, firstBody()),
       firstResponse.response,
     );
-    await firstBodyStarted;
+    await firstBodyStarted.promise;
 
     const rejectedResponse = commandResponse();
     await handle(commandRequest(pageId, userId, oversizedBody()), rejectedResponse.response);
@@ -89,7 +83,7 @@ describe('internal content command admission', () => {
     expect(rejectedResponse.body()).toMatchObject({ code: 'collaboration_busy' });
     expect(oversizedBodyRead).toBe(false);
 
-    finishFirstBody?.();
+    firstBodyCanFinish.resolve();
     await firstCommand;
     expect(firstResponse.status()).toBe(400);
 

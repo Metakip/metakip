@@ -7,9 +7,12 @@ const collaboration = vi.hoisted(() => ({
   replacePageMarkdown: vi.fn(),
 }));
 const auth = vi.hoisted(() => ({
-  requireV1OperationScope: vi.fn(
-    () => async (_context: unknown, next: () => Promise<void>) => next(),
-  ),
+  checkScope: vi.fn(),
+  requireV1OperationScope:
+    (operation: unknown) => async (_context: unknown, next: () => Promise<void>) => {
+      auth.checkScope(operation);
+      await next();
+    },
 }));
 
 vi.mock('../../middleware/v1Auth', () => auth);
@@ -24,8 +27,14 @@ describe('v1 page content', () => {
     collaboration.replacePageMarkdown.mockClear();
   });
 
-  it('guards page content reads with the read scope', () => {
-    expect(auth.requireV1OperationScope).toHaveBeenCalledWith(pageOperations.readContent);
+  it('guards page content reads with the read scope', async () => {
+    const app = new Hono();
+    app.route('/pages', pageContentRoute);
+    collaboration.readPageMarkdown.mockResolvedValueOnce({ markdown: 'Hello', etag: '"current"' });
+    const response = await app.request(`/pages/${randomUUID()}/content`);
+    expect(response.status).toBe(200);
+    expect(auth.checkScope).toHaveBeenCalledExactlyOnceWith(pageOperations.readContent);
+    expect(auth.checkScope).toHaveBeenCalledBefore(collaboration.readPageMarkdown);
   });
 
   it('rejects malformed UTF-8 Markdown without forwarding a replacement', async () => {

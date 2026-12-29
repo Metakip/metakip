@@ -287,14 +287,8 @@ describe('collab server authentication hooks', () => {
       );
 
       let editorAccessChecks = 0;
-      let releaseConnectedCheck: (() => void) | undefined;
-      let markConnectedCheckReached: (() => void) | undefined;
-      const connectedCheckReached = new Promise<void>((resolve) => {
-        markConnectedCheckReached = resolve;
-      });
-      const connectedCheckRelease = new Promise<void>((resolve) => {
-        releaseConnectedCheck = resolve;
-      });
+      const connectedCheckReached = Promise.withResolvers<void>();
+      const connectedCheckRelease = Promise.withResolvers<void>();
       const gatedPool = new Proxy(pool, {
         get(target, property) {
           if (property === 'query') {
@@ -306,8 +300,8 @@ describe('collab server authentication hooks', () => {
                 values[1].includes(editor.id) &&
                 ++editorAccessChecks === 2
               ) {
-                markConnectedCheckReached?.();
-                await connectedCheckRelease;
+                connectedCheckReached.resolve();
+                await connectedCheckRelease.promise;
               }
               return result;
             };
@@ -338,10 +332,7 @@ describe('collab server authentication hooks', () => {
         await waitFor(() => ownerProvider.synced, 5_000, 'owner provider to establish the room');
 
         const receivedTypes: number[] = [];
-        let resolveProtocolClose: (() => void) | undefined;
-        const protocolClose = new Promise<void>((resolve) => {
-          resolveProtocolClose = resolve;
-        });
+        const protocolClose = Promise.withResolvers<void>();
         racedSocket = new WebSocket(`ws://localhost:${gatedPort}`);
         racedSocket.on('message', (data) => {
           const bytes = Array.isArray(data)
@@ -351,7 +342,7 @@ describe('collab server authentication hooks', () => {
               : new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
           const messageType = decodeProtocolMessageType(bytes);
           receivedTypes.push(messageType);
-          if (messageType === 7) resolveProtocolClose?.();
+          if (messageType === 7) protocolClose.resolve();
         });
         await new Promise<void>((resolve, reject) => {
           racedSocket?.once('open', resolve);
@@ -363,7 +354,7 @@ describe('collab server authentication hooks', () => {
         );
 
         await Promise.race([
-          connectedCheckReached,
+          connectedCheckReached.promise,
           sleep(5_000).then(() => {
             throw new Error('Timed out waiting for the post-auth connected check');
           }),
@@ -400,20 +391,20 @@ describe('collab server authentication hooks', () => {
         expect(provisionalConnection).toBeDefined();
         provisionalConnection?.close({ code: 4401, reason: 'Access revoked' });
         await Promise.race([
-          protocolClose,
+          protocolClose.promise,
           sleep(5_000).then(() => {
             throw new Error('Timed out waiting for raced connection close');
           }),
         ]);
 
-        releaseConnectedCheck?.();
+        connectedCheckRelease.resolve();
         await sleep(50);
         expect(receivedTypes.filter((type) => [0, 1, 3, 4, 5, 6, 8].includes(type))).toEqual([]);
         expect(receivedTypes).toContain(2);
         expect(receivedTypes.at(-1)).toBe(7);
         activeDocument?.awareness.setLocalState(null);
       } finally {
-        releaseConnectedCheck?.();
+        connectedCheckRelease.resolve();
         racedSocket?.terminate();
         ownerProvider.destroy();
         await gatedServer.destroy();

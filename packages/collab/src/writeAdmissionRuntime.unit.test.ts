@@ -102,10 +102,7 @@ describe('write admission runtime', () => {
     if (!admission) throw new Error('Expected a write admission');
 
     const { connection, document } = createConnection(context);
-    let resolveCommit: (() => void) | undefined;
-    const commit = new Promise<void>((resolve) => {
-      resolveCommit = resolve;
-    });
+    const { promise: commit, resolve: resolveCommit } = Promise.withResolvers<void>();
     const client = {
       query: vi.fn((statement: string) =>
         statement === 'COMMIT' ? commit : Promise.resolve(undefined),
@@ -132,12 +129,12 @@ describe('write admission runtime', () => {
       expect(apply).toHaveBeenCalledOnce();
 
       connection.readOnly = true;
-      resolveCommit?.();
+      resolveCommit();
       await application;
 
       expect(connection.readOnly).toBe(true);
     } finally {
-      resolveCommit?.();
+      resolveCommit();
       connection.close();
       document.destroy();
     }

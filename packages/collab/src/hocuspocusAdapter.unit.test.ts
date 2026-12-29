@@ -25,16 +25,13 @@ describe('Hocuspocus adapter', () => {
   });
 
   it('preserves the selected close event when application is deferred', async () => {
-    let resolveCompletion: (() => void) | undefined;
-    const completion = new Promise<void>((resolve) => {
-      resolveCompletion = resolve;
-    });
+    const { promise: completion, resolve: resolveCompletion } = Promise.withResolvers<void>();
     const lifecycle = createConnectionLifecycle();
     lifecycle.application = {
       state: 'running',
       inFlight: 1,
       completion,
-      resolveCompletion: () => resolveCompletion?.(),
+      resolveCompletion,
       closeScheduled: false,
       pendingCloseEvent: null,
     };
@@ -48,7 +45,7 @@ describe('Hocuspocus adapter', () => {
     expect(
       adapter.lifecycleHooks.beforeClose?.({ context: { lifecycle } } as Connection, event, close),
     ).toBe(true);
-    resolveCompletion?.();
+    resolveCompletion();
     await completion;
     await Promise.resolve();
 
@@ -56,10 +53,7 @@ describe('Hocuspocus adapter', () => {
   });
 
   it('keeps accepted traffic established until pending messages drain on close', async () => {
-    let resolvePending: (() => void) | undefined;
-    const pending = new Promise<void>((resolve) => {
-      resolvePending = resolve;
-    });
+    const { promise: pending, resolve: resolvePending } = Promise.withResolvers<void>();
     const lifecycle = createConnectionLifecycle();
     releaseConnectionTraffic({ lifecycle });
     const adapter = createAdapter();
@@ -71,7 +65,7 @@ describe('Hocuspocus adapter', () => {
     expect(adapter.lifecycleHooks.beforeClose?.(connection, undefined, vi.fn())).toBe(false);
     expect(lifecycle.traffic.gate.state).toBe('established');
 
-    resolvePending?.();
+    resolvePending();
     await pending;
     await Promise.resolve();
 

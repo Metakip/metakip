@@ -264,27 +264,26 @@ describe('stars API', () => {
       expect((await res.json()).ok).toBe(true);
     });
 
-    it.each([
-      {},
-      { entityType: 'page' },
-      { entityId: 'page-1' },
-    ])('returns 400 when entityType or entityId is missing (%j)', async (body) => {
-      const app = await createTestApp();
-      const user = await createTestUser();
-      const session = await createTestSession(user.id);
+    it.each([{}, { entityType: 'page' }, { entityId: 'page-1' }])(
+      'returns 400 when entityType or entityId is missing (%j)',
+      async (body) => {
+        const app = await createTestApp();
+        const user = await createTestUser();
+        const session = await createTestSession(user.id);
 
-      const res = await app.request('/api/stars', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Cookie: session.Cookie,
-          Origin: 'http://localhost:5173',
-        },
-        body: JSON.stringify(body),
-      });
+        const res = await app.request('/api/stars', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Cookie: session.Cookie,
+            Origin: 'http://localhost:5173',
+          },
+          body: JSON.stringify(body),
+        });
 
-      expect(res.status).toBe(400);
-    });
+        expect(res.status).toBe(400);
+      },
+    );
 
     it('returns 404 for non-existent page', async () => {
       const app = await createTestApp();

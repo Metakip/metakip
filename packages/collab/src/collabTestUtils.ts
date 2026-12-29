@@ -9,7 +9,7 @@ export function encodeVarUint(value: number): Uint8Array {
   return Uint8Array.from(bytes);
 }
 
-export function concatBytes(chunks: Uint8Array[]): Uint8Array {
+export function concatBytes(chunks: Uint8Array[]) {
   const length = chunks.reduce((total, chunk) => total + chunk.length, 0);
   const result = new Uint8Array(length);
   let offset = 0;
@@ -25,11 +25,7 @@ export function encodeVarString(value: string): Uint8Array {
   return concatBytes([encodeVarUint(bytes.length), bytes]);
 }
 
-export function encodeProtocolMessage(
-  documentName: string,
-  messageType: number,
-  payload?: string,
-): Uint8Array {
+export function encodeProtocolMessage(documentName: string, messageType: number, payload?: string) {
   return concatBytes([
     encodeVarString(documentName),
     encodeVarUint(messageType),
@@ -49,7 +45,7 @@ export function encodeAuthenticationMessage(documentName: string, token: string)
 export function encodeAwarenessMessage(
   documentName: string,
   entries: Array<{ clientId: number; clock: number; state: unknown }>,
-): Uint8Array {
+) {
   const awarenessPayload = concatBytes([
     encodeVarUint(entries.length),
     ...entries.flatMap((entry) => [

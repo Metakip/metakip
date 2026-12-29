@@ -2,11 +2,7 @@ import type { ShareEntityType, SharePermission, WorkspaceRole } from './access.j
 
 export type InvitationTargetType = 'workspace' | ShareEntityType;
 export type InvitationLifecycleStatus =
-  | 'pending'
-  | 'accepted'
-  | 'declined'
-  | 'revoked'
-  | 'superseded';
+  'pending' | 'accepted' | 'declined' | 'revoked' | 'superseded';
 export type InvitationClaimStatus = InvitationLifecycleStatus | 'expired';
 export type InvitationDeliveryStatus = 'pending' | 'sent' | 'failed';
 
@@ -105,9 +101,7 @@ export interface WorkspaceNotificationPayload {
 }
 
 export type AccessNotificationPayload =
-  | ShareEventPayload
-  | GrantReceivedNotificationPayload
-  | WorkspaceNotificationPayload;
+  ShareEventPayload | GrantReceivedNotificationPayload | WorkspaceNotificationPayload;
 
 /** Best-effort direct-grant signal sent from collaboration to the browser. */
 export interface GrantReceivedMessage {
@@ -142,10 +136,7 @@ export interface FolderDeletedMessage {
 }
 
 export type PageMetaStatelessMessage =
-  | WorkspaceMembershipMessage
-  | FolderDeletedMessage
-  | ShareAccessMessage
-  | GrantReceivedMessage;
+  WorkspaceMembershipMessage | FolderDeletedMessage | ShareAccessMessage | GrantReceivedMessage;
 
 /**
  * Stateless message sent over WebSocket from the collab server to affected

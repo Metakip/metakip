@@ -205,78 +205,78 @@ describe('sharing API', () => {
     expect(retainedInvitation.rows[0]?.status).toBe('revoked');
   });
 
-  it.each([
-    'page',
-    'folder',
-  ] as const)('protects owner-only Admin invitations from replacement on a %s', async (entityType) => {
-    const app = await createTestApp();
-    const owner = await createTestUser();
-    const admin = await createTestUser();
-    const ownerSession = await createTestSession(owner.id);
-    const adminSession = await createTestSession(admin.id);
-    const entity =
-      entityType === 'page' ? await createTestPage(owner.id) : await createTestFolder(owner.id);
-    const path = `/api/shares/entity/${entityType}/${entity.id}/grants`;
-    expect(
-      (
-        await app.request(path, {
-          method: 'POST',
-          headers: jsonHeaders(ownerSession.Cookie),
-          body: JSON.stringify({ email: admin.email, permission: 'admin' }),
-        })
-      ).status,
-    ).toBe(200);
-    expect(
-      (
-        await app.request(path, {
-          method: 'POST',
-          headers: jsonHeaders(ownerSession.Cookie),
-          body: JSON.stringify({ email: 'protected-invite@example.com', permission: 'admin' }),
-        })
-      ).status,
-    ).toBe(202);
+  it.each(['page', 'folder'] as const)(
+    'protects owner-only Admin invitations from replacement on a %s',
+    async (entityType) => {
+      const app = await createTestApp();
+      const owner = await createTestUser();
+      const admin = await createTestUser();
+      const ownerSession = await createTestSession(owner.id);
+      const adminSession = await createTestSession(admin.id);
+      const entity =
+        entityType === 'page' ? await createTestPage(owner.id) : await createTestFolder(owner.id);
+      const path = `/api/shares/entity/${entityType}/${entity.id}/grants`;
+      expect(
+        (
+          await app.request(path, {
+            method: 'POST',
+            headers: jsonHeaders(ownerSession.Cookie),
+            body: JSON.stringify({ email: admin.email, permission: 'admin' }),
+          })
+        ).status,
+      ).toBe(200);
+      expect(
+        (
+          await app.request(path, {
+            method: 'POST',
+            headers: jsonHeaders(ownerSession.Cookie),
+            body: JSON.stringify({ email: 'protected-invite@example.com', permission: 'admin' }),
+          })
+        ).status,
+      ).toBe(202);
 
-    const before = await query<{
-      id: string;
-      token_hash: string;
-      invited_by: string;
-      permission: string;
-    }>(
-      'select id, token_hash, invited_by, permission from pending_invitations where target_id = $1',
-      [entity.id],
-    );
-    await query(
-      `update invitation_send_attempts set attempted_at = now() - interval '20 minutes'
+      const before = await query<{
+        id: string;
+        token_hash: string;
+        invited_by: string;
+        permission: string;
+      }>(
+        'select id, token_hash, invited_by, permission from pending_invitations where target_id = $1',
+        [entity.id],
+      );
+      await query(
+        `update invitation_send_attempts set attempted_at = now() - interval '20 minutes'
          where invitation_id = $1`,
-      [before.rows[0]?.id],
-    );
+        [before.rows[0]?.id],
+      );
 
-    const replacement = await app.request(path, {
-      method: 'POST',
-      headers: jsonHeaders(adminSession.Cookie),
-      body: JSON.stringify({ email: 'protected-invite@example.com', permission: 'edit' }),
-    });
-    expect(replacement.status).toBe(403);
-    expect(await replacement.json()).toEqual({
-      message: 'Only the Owner can manage Admin invitations',
-    });
-    const after = await query(
-      'select id, token_hash, invited_by, permission from pending_invitations where target_id = $1',
-      [entity.id],
-    );
-    expect(after.rows).toEqual(before.rows);
+      const replacement = await app.request(path, {
+        method: 'POST',
+        headers: jsonHeaders(adminSession.Cookie),
+        body: JSON.stringify({ email: 'protected-invite@example.com', permission: 'edit' }),
+      });
+      expect(replacement.status).toBe(403);
+      expect(await replacement.json()).toEqual({
+        message: 'Only the Owner can manage Admin invitations',
+      });
+      const after = await query(
+        'select id, token_hash, invited_by, permission from pending_invitations where target_id = $1',
+        [entity.id],
+      );
+      expect(after.rows).toEqual(before.rows);
 
-    // The same replacement remains available to the owner.
-    expect(
-      (
-        await app.request(path, {
-          method: 'POST',
-          headers: jsonHeaders(ownerSession.Cookie),
-          body: JSON.stringify({ email: 'protected-invite@example.com', permission: 'edit' }),
-        })
-      ).status,
-    ).toBe(202);
-  });
+      // The same replacement remains available to the owner.
+      expect(
+        (
+          await app.request(path, {
+            method: 'POST',
+            headers: jsonHeaders(ownerSession.Cookie),
+            body: JSON.stringify({ email: 'protected-invite@example.com', permission: 'edit' }),
+          })
+        ).status,
+      ).toBe(202);
+    },
+  );
 
   it('marks Owner-only Admin invitations as unmanageable for Admin viewers', async () => {
     const app = await createTestApp();

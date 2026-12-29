@@ -48,15 +48,18 @@ describe('PageTreeRow keyboard actions', () => {
   it.each([
     ['page', false, '/entity-page-1'],
     ['folder', true, '/folder/entity-folder-1'],
-  ] as const)('uses the canonical %s path when the row is activated', async (_type, isFolder, path) => {
-    const user = userEvent.setup();
-    mocks.navigate.mockReset();
-    render(<PageTreeRow id={`${_type}-1`} title="Entity" isFolder={isFolder} />);
+  ] as const)(
+    'uses the canonical %s path when the row is activated',
+    async (_type, isFolder, path) => {
+      const user = userEvent.setup();
+      mocks.navigate.mockReset();
+      render(<PageTreeRow id={`${_type}-1`} title="Entity" isFolder={isFolder} />);
 
-    await user.click(screen.getByTestId('page-tree-row'));
+      await user.click(screen.getByTestId('page-tree-row'));
 
-    expect(mocks.navigate).toHaveBeenCalledWith(path);
-  });
+      expect(mocks.navigate).toHaveBeenCalledWith(path);
+    },
+  );
 
   it('opens the action menu without activating row navigation', async () => {
     const user = userEvent.setup();
@@ -95,17 +98,26 @@ describe('PageTreeRow keyboard actions', () => {
   it.each([
     ['page', false],
     ['folder', true],
-  ] as const)('replaces an active removed %s with its parent folder in history', async (_type, isFolder) => {
-    const user = userEvent.setup();
-    mocks.navigate.mockReset();
-    render(
-      <PageTreeRow id="active-1" title="Active" parentId="folder-1" isFolder={isFolder} isActive />,
-    );
+  ] as const)(
+    'replaces an active removed %s with its parent folder in history',
+    async (_type, isFolder) => {
+      const user = userEvent.setup();
+      mocks.navigate.mockReset();
+      render(
+        <PageTreeRow
+          id="active-1"
+          title="Active"
+          parentId="folder-1"
+          isFolder={isFolder}
+          isActive
+        />,
+      );
 
-    await user.click(screen.getByRole('button', { name: 'Complete removal' }));
+      await user.click(screen.getByRole('button', { name: 'Complete removal' }));
 
-    expect(mocks.navigate).toHaveBeenCalledWith('/folder/folder-folder-1', { replace: true });
-  });
+      expect(mocks.navigate).toHaveBeenCalledWith('/folder/folder-folder-1', { replace: true });
+    },
+  );
 
   it('replaces an active top-level item with Home in history after removal', async () => {
     const user = userEvent.setup();

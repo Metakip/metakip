@@ -388,17 +388,14 @@ describe('collab server document persistence', () => {
       [page.id, owner.id, editor.id],
     );
 
-    let resolveLockAttempt: (() => void) | undefined;
-    const lockAttempted = new Promise<void>((resolve) => {
-      resolveLockAttempt = resolve;
-    });
+    const { promise: lockAttempted, resolve: resolveLockAttempt } = Promise.withResolvers<void>();
     const persistencePool = {
       query: (text: string, values?: unknown[]) => pool.query(text, values),
       connect: async () => {
         const client = await pool.connect();
         return {
           query: async (text: string, values?: unknown[]) => {
-            if (text.includes('pg_advisory_xact_lock')) resolveLockAttempt?.();
+            if (text.includes('pg_advisory_xact_lock')) resolveLockAttempt();
             return client.query(text, values);
           },
           release: () => client.release(),
@@ -671,12 +668,9 @@ describe('collab server document persistence', () => {
     if (!serverConnection) throw new Error('Missing server-side coalescing connection');
     await waitForPermissionChecks(serverConnection.context as CollabSession);
 
-    // Spy on pool.connect calls — each persistDocument call acquires a client,
-    // so connect call count after the initial sync fence reflects persistence
-    // and per-update authorization work from the edits below.
-    const connectSpy = vi.spyOn(pool, 'connect');
+    // Count stores directly: authorization also acquires database connections.
     await sleep(500);
-    connectSpy.mockClear();
+    const hooks = vi.spyOn(server.hocuspocus, 'hooks');
 
     const text = doc.getText('content');
     text.insert(0, 'Edit 1');
@@ -689,23 +683,23 @@ describe('collab server document persistence', () => {
     await sleep(10);
     text.insert(27, ' Edit 5');
 
-    await sleep(200);
-
-    // 5 edits within debounce window should produce far fewer connects than edits.
-    // Each debounced onStoreDocument also verifies access before persisting.
-    // Metadata fan-out is skipped here because no user meta room is active.
-    expect(connectSpy.mock.calls.length).toBeGreaterThan(0);
-    expect(connectSpy.mock.calls.length).toBeLessThanOrEqual(6);
-
-    // Final content in DB should reflect all edits
-    const result = await pool.query('SELECT ydoc FROM pages WHERE id = $1', [page.id]);
-    const loadedDoc = new Y.Doc();
-    Y.applyUpdate(loadedDoc, new Uint8Array(result.rows[0].ydoc as Buffer));
-    const finalContent = loadedDoc.getText('content').toString();
-    expect(finalContent).toContain('Edit 5');
-
-    connectSpy.mockRestore();
-    provider.destroy();
+    try {
+      await waitFor(
+        async () => {
+          const result = await pool.query('SELECT ydoc FROM pages WHERE id = $1', [page.id]);
+          if (!result.rows[0]?.ydoc) return false;
+          const loadedDoc = new Y.Doc();
+          Y.applyUpdate(loadedDoc, new Uint8Array(result.rows[0].ydoc as Buffer));
+          return loadedDoc.getText('content').toString() === text.toString();
+        },
+        5_000,
+        'all five edits to persist',
+      );
+      expect(hooks.mock.calls.filter(([name]) => name === 'onStoreDocument')).toHaveLength(1);
+    } finally {
+      hooks.mockRestore();
+      provider.destroy();
+    }
   });
 
   it('does not overwrite a newer database Yjs snapshot under the persistence lock', async () => {

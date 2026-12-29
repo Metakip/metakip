@@ -1,11 +1,9 @@
 import { MAX_PAGE_TITLE_LENGTH } from '@metakip/shared';
 import { markdownToYjsState } from '@metakip/shared/markdown-yjs';
 import { extractConnectionsFromYDoc } from '@metakip/shared/yjs-helpers';
-import { sql } from 'drizzle-orm';
 import { Client } from 'pg';
 import { describe, expect, it } from 'vitest';
-import { db } from '../db/connection';
-import { executeQuery } from '../db/query';
+import { queueWorkspaceRequests, waitForBlockedPid, withTestLock } from '../db/testLocks';
 import { testQuery as query } from '../db/testQuery';
 import {
   createTestApp,
@@ -15,7 +13,6 @@ import {
   createTestUser,
   createTestWorkspaceMember,
 } from '../test-utils';
-import { lockWorkspaceAccessMutation } from '../utils/share-access';
 
 async function readWorkspaceAccessVersion(workspaceOwnerId: string): Promise<string> {
   const result = await query<{ version: string }>(
@@ -25,20 +22,6 @@ async function readWorkspaceAccessVersion(workspaceOwnerId: string): Promise<str
     [workspaceOwnerId],
   );
   return result.rows[0]?.version ?? '0';
-}
-
-async function waitForWorkspaceLockWaiter(blockerPid: number, minimumCount = 1): Promise<void> {
-  for (let attempt = 0; attempt < 100; attempt += 1) {
-    const result = await query<{ count: string }>(
-      `select count(*)::text as count
-       from pg_stat_activity
-       where $1 = any(pg_blocking_pids(pid))`,
-      [blockerPid],
-    );
-    if (Number(result.rows[0]?.count ?? 0) >= minimumCount) return;
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  }
-  throw new Error('Timed out waiting for page restore to reach the workspace lock');
 }
 
 const PRIVATE_PAGE_DETAIL_FIELDS = [
@@ -589,46 +572,24 @@ describe('pages API', () => {
       });
       expect(deleteRes.status).toBe(200);
 
-      let releaseBlocker = (): void => undefined;
-      let reportBlockerPid = (_pid: number): void => undefined;
-      const blockerReleased = new Promise<void>((resolve) => {
-        releaseBlocker = resolve;
-      });
-      const blockerReady = new Promise<number>((resolve) => {
-        reportBlockerPid = resolve;
-      });
-      const blocker = db.transaction(async (tx) => {
-        await lockWorkspaceAccessMutation(tx, originalOwner.id);
-        const pidResult = await executeQuery<{ pid: number }>(
-          tx,
-          sql.raw('select pg_backend_pid() as pid'),
-        );
-        const pid = pidResult.rows[0]?.pid;
-        if (!pid) throw new Error('Failed to resolve page restore blocker PID');
-        reportBlockerPid(pid);
-        await blockerReleased;
-      });
-
-      const blockerPid = await blockerReady;
-      const restorePromise = app.request(`/api/pages/${page.id}/restore`, {
-        method: 'PATCH',
-        headers: { Cookie: session.Cookie },
-      });
-      let orchestrationError: unknown = null;
-      try {
-        await waitForWorkspaceLockWaiter(blockerPid);
-        await query('update folders set parent_id = $1 where id = $2', [
-          otherRoot.id,
-          originalRoot.id,
-        ]);
-      } catch (error) {
-        orchestrationError = error;
-      } finally {
-        releaseBlocker();
-        await blocker;
-      }
+      const { restorePromise } = await withTestLock(
+        { workspace: originalOwner.id },
+        async (pid, track) => {
+          const restorePromise = track(
+            app.request(`/api/pages/${page.id}/restore`, {
+              method: 'PATCH',
+              headers: { Cookie: session.Cookie },
+            }),
+          );
+          await waitForBlockedPid(pid);
+          await query('update folders set parent_id = $1 where id = $2', [
+            otherRoot.id,
+            originalRoot.id,
+          ]);
+          return { restorePromise };
+        },
+      );
       const restoreRes = await restorePromise;
-      if (orchestrationError) throw orchestrationError;
 
       expect(restoreRes.status).toBe(403);
       expect(await restoreRes.json()).toMatchObject({
@@ -1249,7 +1210,7 @@ describe('pages API', () => {
         );
         titlePromise = pendingTitle;
 
-        await waitForWorkspaceLockWaiter(blockerPid);
+        await waitForBlockedPid(blockerPid);
         await blocker.query('update pages set public_permission = null where id = $1', [page.id]);
         await blocker.query('commit');
         blockerTransactionOpen = false;
@@ -1720,52 +1681,20 @@ describe('pages API', () => {
       const shareId = share.rows[0]?.id;
       if (!shareId) throw new Error('Failed to create test share');
 
-      let releaseBlocker = (): void => undefined;
-      const blockerRelease = new Promise<void>((resolve) => {
-        releaseBlocker = resolve;
-      });
-      let signalBlockerReady = (_pid: number): void => undefined;
-      const blockerReady = new Promise<number>((resolve) => {
-        signalBlockerReady = resolve;
-      });
-      const blocker = db.transaction(async (tx) => {
-        await lockWorkspaceAccessMutation(tx, owner.id);
-        const pidResult = await executeQuery<{ pid: number }>(
-          tx,
-          sql.raw('select pg_backend_pid() as pid'),
-        );
-        const pid = pidResult.rows[0]?.pid;
-        if (pid === undefined) throw new Error('Failed to resolve blocker PID');
-        signalBlockerReady(pid);
-        await blockerRelease;
-      });
-      const blockerPid = await blockerReady;
-      const revokePromise = app.request(`/api/shares/grants/${shareId}`, {
-        method: 'DELETE',
-        headers: { Cookie: ownerSession.Cookie },
-      });
-      let exportPromise: Promise<Response> | null = null;
-
-      try {
-        await waitForWorkspaceLockWaiter(blockerPid);
-        const queuedExport = Promise.resolve(
+      const [revokeResponse, exportResponse] = await queueWorkspaceRequests(
+        owner.id,
+        () =>
+          app.request(`/api/shares/grants/${shareId}`, {
+            method: 'DELETE',
+            headers: { Cookie: ownerSession.Cookie },
+          }),
+        () =>
           app.request(`/api/pages/${page.id}/export/markdown`, {
             headers: { Cookie: viewerSession.Cookie },
           }),
-        );
-        exportPromise = queuedExport;
-        await waitForWorkspaceLockWaiter(blockerPid, 2);
-        releaseBlocker();
-
-        const revokeResponse = await revokePromise;
-        const exportResponse = await queuedExport;
-        expect(revokeResponse.status).toBe(200);
-        expect(exportResponse.status).toBe(403);
-      } finally {
-        releaseBlocker();
-        await blocker;
-        await Promise.allSettled([revokePromise, ...(exportPromise ? [exportPromise] : [])]);
-      }
+      );
+      expect(revokeResponse.status).toBe(200);
+      expect(exportResponse.status).toBe(403);
     });
 
     it('returns 404 for non-existent page', async () => {
@@ -1900,60 +1829,30 @@ describe('pages API', () => {
       const targetShareId = targetShare.rows[0]?.id;
       if (!targetShareId) throw new Error('Failed to create target share');
 
-      let releaseBlocker = (): void => undefined;
-      const blockerRelease = new Promise<void>((resolve) => {
-        releaseBlocker = resolve;
-      });
-      let signalBlockerReady = (_pid: number): void => undefined;
-      const blockerReady = new Promise<number>((resolve) => {
-        signalBlockerReady = resolve;
-      });
-      const blocker = db.transaction(async (tx) => {
-        await lockWorkspaceAccessMutation(tx, owner.id);
-        const pidResult = await executeQuery<{ pid: number }>(
-          tx,
-          sql.raw('select pg_backend_pid() as pid'),
-        );
-        const pid = pidResult.rows[0]?.pid;
-        if (pid === undefined) throw new Error('Failed to resolve blocker PID');
-        signalBlockerReady(pid);
-        await blockerRelease;
-      });
-      const blockerPid = await blockerReady;
-      const revokePromise = app.request(`/api/shares/grants/${targetShareId}`, {
-        method: 'DELETE',
-        headers: { Cookie: ownerSession.Cookie },
-      });
-      let importPromise: Promise<Response> | null = null;
-
-      try {
-        await waitForWorkspaceLockWaiter(blockerPid);
-        const queuedImport = Promise.resolve(
+      const [revokeResponse, importResponse] = await queueWorkspaceRequests(
+        owner.id,
+        () =>
+          app.request(`/api/shares/grants/${targetShareId}`, {
+            method: 'DELETE',
+            headers: { Cookie: ownerSession.Cookie },
+          }),
+        () =>
           app.request(`/api/pages/${destination.id}/import/markdown`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Cookie: importerSession.Cookie },
             body: JSON.stringify({ markdown: 'See [[Revoked reference]]' }),
           }),
-        );
-        importPromise = queuedImport;
-        await waitForWorkspaceLockWaiter(blockerPid, 2);
-        releaseBlocker();
-
-        expect((await revokePromise).status).toBe(200);
-        expect((await queuedImport).status).toBe(200);
-        const stored = await query<{ ydoc: Buffer }>('select ydoc from pages where id = $1', [
-          destination.id,
-        ]);
-        const connections = extractConnectionsFromYDoc(new Uint8Array(stored.rows[0]?.ydoc ?? []));
-        expect(
-          connections.find((connection) => connection.targetSlug === 'revoked reference')?.targetId,
-        ).toBeUndefined();
-        expect(connections.some((connection) => connection.targetId === target.id)).toBe(false);
-      } finally {
-        releaseBlocker();
-        await blocker;
-        await Promise.allSettled([revokePromise, ...(importPromise ? [importPromise] : [])]);
-      }
+      );
+      expect(revokeResponse.status).toBe(200);
+      expect(importResponse.status).toBe(200);
+      const stored = await query<{ ydoc: Buffer }>('select ydoc from pages where id = $1', [
+        destination.id,
+      ]);
+      const connections = extractConnectionsFromYDoc(new Uint8Array(stored.rows[0]?.ydoc ?? []));
+      expect(
+        connections.find((connection) => connection.targetSlug === 'revoked reference')?.targetId,
+      ).toBeUndefined();
+      expect(connections.some((connection) => connection.targetId === target.id)).toBe(false);
     });
 
     it('returns 415 for unsupported content type', async () => {

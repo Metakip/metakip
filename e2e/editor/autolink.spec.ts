@@ -31,6 +31,8 @@ test.describe('Autolink', () => {
     await expect(page).toHaveURL(originalUrl);
     await popup.close();
     await expect(link).toBeVisible();
+    // The click left the pointer on the link. Re-enter it to trigger mouseover.
+    await page.mouse.move(0, 0);
     await link.hover();
     await page.locator('.link-hover-tooltip-edit').click();
     await expect(page.locator('.link-editor-input-url')).toHaveValue(href);

@@ -1,30 +1,15 @@
-import { existsSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   parseMcpPublicUrl,
   requireCollaborationInternalSecret as validateCollaborationInternalSecret,
 } from '@metakip/shared';
+import { loadEnv } from '@metakip/shared/node/load-env';
 import { requireMcpApiInternalSecret as validateMcpApiInternalSecret } from '@metakip/shared/node/mcp-internal-auth';
-import { config } from 'dotenv';
 
-const currentDir = dirname(fileURLToPath(import.meta.url));
-
-export const uploadsDir = resolve(currentDir, '..', 'uploads');
-
-const candidateEnvPaths = [
-  resolve(process.cwd(), '.env'),
-  resolve(currentDir, '../.env'),
-  resolve(currentDir, '../../../.env'),
-];
-
-const selectedEnvPath = candidateEnvPaths.find((envPath) => existsSync(envPath));
-
-if (selectedEnvPath) {
-  config({ path: selectedEnvPath });
-} else {
-  config();
-}
+const packageDir = fileURLToPath(new URL('../', import.meta.url));
+loadEnv(packageDir);
+export const uploadsDir = resolve(packageDir, 'uploads');
 
 export function requireCollaborationInternalSecret(): string {
   return validateCollaborationInternalSecret(process.env.COLLAB_INTERNAL_SECRET);

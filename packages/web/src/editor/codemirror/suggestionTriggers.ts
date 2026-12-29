@@ -1,5 +1,6 @@
 import { syntaxTree } from '@codemirror/language';
 import type { EditorState } from '@codemirror/state';
+import type { SyntaxNode } from '@lezer/common';
 
 export type EditorSuggestionTrigger =
   | { kind: 'wiki-link'; query: string; from: number; to: number }
@@ -18,8 +19,7 @@ const EXCLUDED_CONTEXTS = new Set([
 ]);
 
 function allowsSuggestions(state: EditorState, position: number): boolean {
-  type TreeNode = { name: string; parent: TreeNode | null };
-  let node = syntaxTree(state).resolveInner(position, -1) as TreeNode | null;
+  let node: SyntaxNode | null = syntaxTree(state).resolveInner(position, -1);
   while (node) {
     if (EXCLUDED_CONTEXTS.has(node.name)) return false;
     node = node.parent;

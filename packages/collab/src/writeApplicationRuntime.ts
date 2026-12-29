@@ -5,10 +5,7 @@ export function createWriteApplicationRuntime() {
     begin(context: DeferredAwarenessContext): void {
       const lifecycle = getConnectionLifecycle(context);
       if (lifecycle.application.state === 'idle') {
-        let resolveCompletion: () => void = () => {};
-        const completion = new Promise<void>((resolve) => {
-          resolveCompletion = resolve;
-        });
+        const { promise: completion, resolve: resolveCompletion } = Promise.withResolvers<void>();
         lifecycle.application = {
           state: 'running',
           inFlight: 1,

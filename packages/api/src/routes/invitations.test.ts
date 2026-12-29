@@ -339,42 +339,45 @@ describe('invitation API', () => {
   it.each([
     ['POST', '/resend'],
     ['DELETE', ''],
-  ] as const)('commits lost-authority revocation before rejecting %s %s', async (method, suffix) => {
-    const app = await createTestApp();
-    const owner = await createTestUser();
-    const formerAdmin = await createTestUser();
-    const page = await createTestPage(owner.id);
-    const session = await createTestSession(owner.id);
-    const invitation = await query<{ id: string }>(
-      `insert into pending_invitations
+  ] as const)(
+    'commits lost-authority revocation before rejecting %s %s',
+    async (method, suffix) => {
+      const app = await createTestApp();
+      const owner = await createTestUser();
+      const formerAdmin = await createTestUser();
+      const page = await createTestPage(owner.id);
+      const session = await createTestSession(owner.id);
+      const invitation = await query<{ id: string }>(
+        `insert into pending_invitations
          (target_type, target_id, email, permission, invited_by, token_hash, expires_at)
        values ('page', $1, 'former-admin-invite@example.com', 'view', $2, $3,
                now() + interval '7 days') returning id`,
-      [page.id, formerAdmin.id, TOKEN_HASH],
-    );
-    const invitationId = invitation.rows[0]?.id;
-    if (!invitationId) throw new Error('Invitation fixture did not return an ID');
+        [page.id, formerAdmin.id, TOKEN_HASH],
+      );
+      const invitationId = invitation.rows[0]?.id;
+      if (!invitationId) throw new Error('Invitation fixture did not return an ID');
 
-    const response = await app.request(`/api/invitations/${invitationId}${suffix}`, {
-      method,
-      headers: { Cookie: session.Cookie },
-    });
-    expect(response.status).toBe(409);
-    expect(await response.json()).toEqual({ message: 'Invitation is revoked' });
-    const persisted = await query<{ status: string }>(
-      'select status from pending_invitations where id = $1',
-      [invitationId],
-    );
-    expect(persisted.rows[0]?.status).toBe('revoked');
+      const response = await app.request(`/api/invitations/${invitationId}${suffix}`, {
+        method,
+        headers: { Cookie: session.Cookie },
+      });
+      expect(response.status).toBe(409);
+      expect(await response.json()).toEqual({ message: 'Invitation is revoked' });
+      const persisted = await query<{ status: string }>(
+        'select status from pending_invitations where id = $1',
+        [invitationId],
+      );
+      expect(persisted.rows[0]?.status).toBe('revoked');
 
-    await query(
-      `insert into shares (entity_type, entity_id, shared_by, recipient_user_id, permission)
+      await query(
+        `insert into shares (entity_type, entity_id, shared_by, recipient_user_id, permission)
        values ('page', $1, $2, $3, 'admin')`,
-      [page.id, owner.id, formerAdmin.id],
-    );
-    const claim = await app.request(`/api/invitations/claim/${TOKEN}`);
-    expect(await claim.json()).toMatchObject({ status: 'revoked' });
-  });
+        [page.id, owner.id, formerAdmin.id],
+      );
+      const claim = await app.request(`/api/invitations/claim/${TOKEN}`);
+      expect(await claim.json()).toMatchObject({ status: 'revoked' });
+    },
+  );
 
   it('returns a structured code when the signed-in email does not match', async () => {
     const app = await createTestApp();

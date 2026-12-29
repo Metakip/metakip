@@ -252,10 +252,7 @@ describe('useBulkRemoveEntities', () => {
   });
 
   it('cancels in-flight refreshes before issuing removal requests', async () => {
-    let finishCancellation: (() => void) | undefined;
-    const cancellation = new Promise<void>((resolve) => {
-      finishCancellation = resolve;
-    });
+    const { promise: cancellation, resolve: finishCancellation } = Promise.withResolvers<void>();
     const cancelSpy = vi.spyOn(queryClient, 'cancelQueries').mockReturnValue(cancellation);
     fetchMock.mockResolvedValue({
       ok: true,
@@ -282,7 +279,7 @@ describe('useBulkRemoveEntities', () => {
     expect(isBulkRemovalInProgress()).toBe(true);
     expect(fetchMock).not.toHaveBeenCalled();
 
-    finishCancellation?.();
+    finishCancellation();
     await waitFor(() => {
       expect(result.current.isSuccess).toBe(true);
     });
@@ -291,22 +288,9 @@ describe('useBulkRemoveEntities', () => {
   });
 
   it('suppresses new focus refreshes while removal requests are pending', async () => {
-    let finishRemoval: (() => void) | undefined;
-    const removal = new Promise<{ ok: boolean; json: () => Promise<unknown> }>((resolve) => {
-      finishRemoval = () =>
-        resolve({
-          ok: true,
-          json: () =>
-            Promise.resolve({
-              removedItems: [{ entityType: 'page', entityId: 'owned-page', action: 'trash' }],
-              failedItems: [],
-              trashedCount: 1,
-              removedFromViewCount: 0,
-            }),
-        });
-    });
+    const removal = Promise.withResolvers<Response>();
     fetchMock.mockImplementation((url: string, init?: RequestInit) => {
-      if (url === '/api/bulk-removal' && init?.method === 'POST') return removal;
+      if (url === '/api/bulk-removal' && init?.method === 'POST') return removal.promise;
       if (url.endsWith('/stars')) {
         return Promise.resolve({ ok: true, json: () => Promise.resolve({ stars: [] }) });
       }
@@ -344,22 +328,22 @@ describe('useBulkRemoveEntities', () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(fetchMock).toHaveBeenCalledTimes(3);
 
-    finishRemoval?.();
+    removal.resolve(
+      Response.json({
+        removedItems: [{ entityType: 'page', entityId: 'owned-page', action: 'trash' }],
+        failedItems: [],
+        trashedCount: 1,
+        removedFromViewCount: 0,
+      }),
+    );
     await waitFor(() => {
       expect(result.current.isSuccess).toBe(true);
     });
   });
 
   it('holds metadata refreshes until the final bulk refresh completes', async () => {
-    let resolveResponse:
-      | ((value: { ok: boolean; json: () => Promise<unknown> }) => void)
-      | undefined;
-    fetchMock.mockImplementation(
-      () =>
-        new Promise<{ ok: boolean; json: () => Promise<unknown> }>((resolve) => {
-          resolveResponse = resolve;
-        }),
-    );
+    const response = Promise.withResolvers<Response>();
+    fetchMock.mockReturnValue(response.promise);
 
     const { result } = renderHook(() => useBulkRemoveEntities(), {
       wrapper: createWrapper(queryClient),
@@ -374,16 +358,14 @@ describe('useBulkRemoveEntities', () => {
     });
     expect(isBulkRemovalInProgress()).toBe(true);
 
-    resolveResponse?.({
-      ok: true,
-      json: () =>
-        Promise.resolve({
-          removedItems: [{ entityType: 'page', entityId: 'owned-page', action: 'trash' }],
-          failedItems: [],
-          trashedCount: 1,
-          removedFromViewCount: 0,
-        }),
-    });
+    response.resolve(
+      Response.json({
+        removedItems: [{ entityType: 'page', entityId: 'owned-page', action: 'trash' }],
+        failedItems: [],
+        trashedCount: 1,
+        removedFromViewCount: 0,
+      }),
+    );
     await waitFor(() => {
       expect(result.current.isSuccess).toBe(true);
     });
@@ -456,21 +438,8 @@ describe('useBulkRemoveEntities', () => {
       entityId: `page-${index}`,
       action: 'trash' as const,
     }));
-    let finishFirstBatch: (() => void) | undefined;
-    const firstBatch = new Promise<{ ok: boolean; json: () => Promise<unknown> }>((resolve) => {
-      finishFirstBatch = () =>
-        resolve({
-          ok: true,
-          json: () =>
-            Promise.resolve({
-              removedItems: operations.slice(0, 100),
-              failedItems: [],
-              trashedCount: 100,
-              removedFromViewCount: 0,
-            }),
-        });
-    });
-    fetchMock.mockReturnValue(firstBatch);
+    const firstBatch = Promise.withResolvers<Response>();
+    fetchMock.mockReturnValue(firstBatch.promise);
     const lifecycle = createIdentityLifecycle();
     const wrapper = createIdentityWrapper(queryClient, lifecycle);
     const { result } = renderHook(() => useBulkRemoveEntities(), { wrapper });
@@ -481,7 +450,14 @@ describe('useBulkRemoveEntities', () => {
     await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
 
     lifecycle.retire();
-    finishFirstBatch?.();
+    firstBatch.resolve(
+      Response.json({
+        removedItems: operations.slice(0, 100),
+        failedItems: [],
+        trashedCount: 100,
+        removedFromViewCount: 0,
+      }),
+    );
     await waitFor(() => expect(result.current.isError).toBe(true));
 
     expect(fetchMock).toHaveBeenCalledOnce();
@@ -499,10 +475,7 @@ describe('useBulkRemoveEntities', () => {
           removedFromViewCount: 0,
         }),
     });
-    let finishRefresh: (() => void) | undefined;
-    const refresh = new Promise<void>((resolve) => {
-      finishRefresh = resolve;
-    });
+    const { promise: refresh, resolve: finishRefresh } = Promise.withResolvers<void>();
     const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries').mockReturnValue(refresh);
     const lifecycle = createIdentityLifecycle();
     const { result } = renderHook(() => useBulkRemoveEntities(), {
@@ -517,7 +490,7 @@ describe('useBulkRemoveEntities', () => {
     await waitFor(() => expect(invalidateSpy).toHaveBeenCalledTimes(14));
 
     lifecycle.retire();
-    finishRefresh?.();
+    finishRefresh();
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
     expect(toastMocks.showSuccessToast).not.toHaveBeenCalled();
@@ -563,10 +536,9 @@ describe('useBulkMovePages', () => {
   });
 
   it('refreshes moved page and folder details before completing without refreshing unrelated pages', async () => {
-    let finishRefresh: ((detail: { parentId: string }) => void) | undefined;
-    const refresh = new Promise<{ parentId: string }>((resolve) => {
-      finishRefresh = resolve;
-    });
+    const { promise: refresh, resolve: finishRefresh } = Promise.withResolvers<{
+      parentId: string;
+    }>();
     const detailQuery = vi
       .fn<() => Promise<{ parentId: string }>>()
       .mockResolvedValueOnce({ parentId: 'source' })
@@ -595,7 +567,7 @@ describe('useBulkMovePages', () => {
       expect(onSuccess).not.toHaveBeenCalled();
 
       await act(async () => {
-        finishRefresh?.({ parentId: 'destination' });
+        finishRefresh({ parentId: 'destination' });
         await refresh;
       });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
@@ -618,10 +590,9 @@ describe('useBulkMovePages', () => {
   });
 
   it('waits for late successful moves before refreshing a partially failed batch', async () => {
-    let finishSecondMove: ((response: { ok: boolean }) => void) | undefined;
-    const secondMove = new Promise<{ ok: boolean }>((resolve) => {
-      finishSecondMove = resolve;
-    });
+    const { promise: secondMove, resolve: finishSecondMove } = Promise.withResolvers<{
+      ok: boolean;
+    }>();
     fetchMock.mockResolvedValueOnce({ ok: false }).mockReturnValueOnce(secondMove);
     const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');
     const { result } = renderHook(() => useBulkMovePages(), {
@@ -636,7 +607,7 @@ describe('useBulkMovePages', () => {
     expect(invalidateSpy).not.toHaveBeenCalled();
 
     await act(async () => {
-      finishSecondMove?.({ ok: true });
+      finishSecondMove({ ok: true });
       await secondMove;
     });
     await waitFor(() => expect(result.current.isError).toBe(true));

@@ -1,8 +1,7 @@
-import { sql } from 'drizzle-orm';
 import { Client } from 'pg';
 import { describe, expect, it } from 'vitest';
 import { db } from '../db/connection';
-import { executeQuery } from '../db/query';
+import { waitForBlockedPid, withTestLock } from '../db/testLocks';
 import { testQuery as query } from '../db/testQuery';
 import {
   createTestApp,
@@ -12,11 +11,7 @@ import {
   createTestUser,
   createTestWorkspaceMember,
 } from '../test-utils';
-import {
-  lockEntityAccess,
-  lockEntityAccessMutation,
-  lockWorkspaceAccessMutation,
-} from '../utils/share-access';
+import { lockEntityAccess, lockEntityAccessMutation } from '../utils/share-access';
 
 type ShareEvent = {
   type: 'share_event';
@@ -67,20 +62,6 @@ function expectSingleMetaOnlyEvent(
     }),
   );
   expect([...(matching[0]?.metaUserIds ?? [])].sort()).toEqual([...new Set(expectedUsers)].sort());
-}
-
-async function waitForWorkspaceLockWaiter(blockerPid: number): Promise<void> {
-  for (let attempt = 0; attempt < 100; attempt += 1) {
-    const result = await query<{ count: string }>(
-      `select count(*)::text as count
-       from pg_stat_activity
-       where $1 = any(pg_blocking_pids(pid))`,
-      [blockerPid],
-    );
-    if (Number(result.rows[0]?.count ?? 0) >= 1) return;
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  }
-  throw new Error('Timed out waiting for hierarchy mutation to reach the workspace lock');
 }
 
 describe('hierarchy creation notifications', () => {
@@ -237,42 +218,21 @@ describe('hierarchy creation notifications', () => {
     const page = await createTestPage(originalOwner.id, { title: 'Lock owner race' });
     const destination = await createTestFolder(destinationOwner.id, { name: 'Other workspace' });
 
-    let releaseBlocker = (): void => undefined;
-    const blockerRelease = new Promise<void>((resolve) => {
-      releaseBlocker = resolve;
-    });
-    let signalBlockerReady = (_pid: number): void => undefined;
-    const blockerReady = new Promise<number>((resolve) => {
-      signalBlockerReady = resolve;
-    });
-
-    const blocker = db.transaction(async (tx) => {
-      await lockWorkspaceAccessMutation(tx, originalOwner.id);
-      const pidResult = await executeQuery<{ pid: number }>(
-        tx,
-        sql.raw('select pg_backend_pid() as pid'),
-      );
-      const pid = pidResult.rows[0]?.pid;
-      if (pid === undefined) throw new Error('Failed to resolve blocker PID');
-      signalBlockerReady(pid);
-      await blockerRelease;
-    });
-
-    const blockerPid = await blockerReady;
-    const contender = db.transaction((tx) => lockEntityAccessMutation(tx, 'page', page.id));
-
-    try {
-      await waitForWorkspaceLockWaiter(blockerPid);
-      // Simulate a legacy/uncoordinated hierarchy write that lands in the
-      // owner-resolution-to-lock gap. The helper must not continue under only
-      // the stale original workspace lock.
-      await query('update pages set parent_id = $1 where id = $2', [destination.id, page.id]);
-      releaseBlocker();
-      await expect(contender).rejects.toMatchObject({ status: 409 });
-    } finally {
-      releaseBlocker();
-      await blocker;
-    }
+    const { contender } = await withTestLock(
+      { workspace: originalOwner.id },
+      async (pid, track) => {
+        const contender = track(
+          db.transaction((tx) => lockEntityAccessMutation(tx, 'page', page.id)),
+        );
+        await waitForBlockedPid(pid);
+        // Simulate a legacy/uncoordinated hierarchy write that lands in the
+        // owner-resolution-to-lock gap. The helper must not continue under only
+        // the stale original workspace lock.
+        await query('update pages set parent_id = $1 where id = $2', [destination.id, page.id]);
+        return { contender };
+      },
+    );
+    await expect(contender).rejects.toMatchObject({ status: 409 });
   });
 
   it('keeps lock-only reads revision-neutral while mutation locks advance the revision', async () => {

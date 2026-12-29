@@ -27,14 +27,8 @@ async function runUploadReadBarrier(
 
   const storage = getUploadStorage();
   const readBytes = storage.get.bind(storage);
-  let reportReadStarted = (): void => undefined;
-  let releaseRead = (): void => undefined;
-  const readStarted = new Promise<void>((resolve) => {
-    reportReadStarted = resolve;
-  });
-  const readReleased = new Promise<void>((resolve) => {
-    releaseRead = resolve;
-  });
+  const { promise: readStarted, resolve: reportReadStarted } = Promise.withResolvers<void>();
+  const { promise: readReleased, resolve: releaseRead } = Promise.withResolvers<void>();
   const getSpy = vi.spyOn(storage, 'get').mockImplementation(async (key) => {
     if (key === filename) {
       reportReadStarted();

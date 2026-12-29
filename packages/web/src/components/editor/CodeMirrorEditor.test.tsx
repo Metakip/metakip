@@ -363,26 +363,25 @@ describe('CodeMirrorEditor anonymous uploads', () => {
     { code: 1000, reason: 'Session expired', toast: 'Removed from your view' },
     { code: 4402, reason: '', toast: 'Page deleted' },
     { code: 4401, reason: '', toast: 'Removed from your view' },
-  ])('evicts cached page content on terminal code=$code reason=$reason closes', ({
-    code,
-    reason,
-    toast,
-  }) => {
-    const { getByTestId, queryClient } = renderEditor();
-    const pageQueryKey = ['pages', 'detail', 'page-1'];
-    queryClient.setQueryData(pageQueryKey, { title: 'Stale private title' });
+  ])(
+    'evicts cached page content on terminal code=$code reason=$reason closes',
+    ({ code, reason, toast }) => {
+      const { getByTestId, queryClient } = renderEditor();
+      const pageQueryKey = ['pages', 'detail', 'page-1'];
+      queryClient.setQueryData(pageQueryKey, { title: 'Stale private title' });
 
-    act(() => {
-      mocks.providerHandlers.get('close')?.({
-        event: new CloseEvent('close', { code, reason }),
+      act(() => {
+        mocks.providerHandlers.get('close')?.({
+          event: new CloseEvent('close', { code, reason }),
+        });
       });
-    });
 
-    expect(getByTestId('location-path')).toHaveTextContent('/');
-    expect(queryClient.getQueryData(pageQueryKey)).toBeUndefined();
-    expect(mocks.setAccessPermission).toHaveBeenLastCalledWith(null);
-    expect(mocks.showInfoToast).toHaveBeenCalledWith(toast);
-  });
+      expect(getByTestId('location-path')).toHaveTextContent('/');
+      expect(queryClient.getQueryData(pageQueryKey)).toBeUndefined();
+      expect(mocks.setAccessPermission).toHaveBeenLastCalledWith(null);
+      expect(mocks.showInfoToast).toHaveBeenCalledWith(toast);
+    },
+  );
 
   it.each([
     { code: 1000, reason: '' },

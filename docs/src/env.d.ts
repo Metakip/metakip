@@ -1,3 +1,8 @@
+declare module 'virtual:starlight/user-config' {
+  const config: import('@astrojs/starlight/types').StarlightConfig;
+  export default config;
+}
+
 declare module 'virtual:starlight/components/LanguageSelect' {
   const LanguageSelect: typeof import('@astrojs/starlight/components/LanguageSelect.astro').default;
   export default LanguageSelect;

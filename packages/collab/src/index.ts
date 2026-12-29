@@ -1,26 +1,10 @@
-import { existsSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
 import { getCollabLogger, requireCollaborationInternalSecret, setupLogger } from '@metakip/shared';
-import { config } from 'dotenv';
+import { loadEnv } from '@metakip/shared/node/load-env';
 import { createCollabServer } from './server';
 import { getDbHostname } from './utils';
 
-const currentDir = dirname(fileURLToPath(import.meta.url));
-
-const candidateEnvPaths = [
-  resolve(process.cwd(), '.env'),
-  resolve(currentDir, '../.env'),
-  resolve(currentDir, '../../../.env'),
-];
-
-const selectedEnvPath = candidateEnvPaths.find((envPath) => existsSync(envPath));
-
-if (selectedEnvPath) {
-  config({ path: selectedEnvPath });
-} else {
-  config();
-}
+loadEnv(resolve(import.meta.dirname, '..'));
 
 async function main() {
   await setupLogger();

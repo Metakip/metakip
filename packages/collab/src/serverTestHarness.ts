@@ -318,15 +318,9 @@ export async function createPausedConnectionHarness(
     );
   });
 
-  let resolveHook: (() => void) | undefined;
   let resolvedAdmissions = 0;
-  const hookResolved = new Promise<void>((resolve) => {
-    resolveHook = resolve;
-  });
-  let releaseApply: (() => void) | undefined;
-  const applicationRelease = new Promise<void>((resolve) => {
-    releaseApply = resolve;
-  });
+  const hook = Promise.withResolvers<void>();
+  const application = Promise.withResolvers<void>();
   connection.beforeHandleMessage(async (activeConnection, update) => {
     await server.hocuspocus.hooks('beforeHandleMessage', {
       ...payloadBase,
@@ -335,15 +329,10 @@ export async function createPausedConnectionHarness(
       update,
     });
     resolvedAdmissions += 1;
-    resolveHook?.();
-    await applicationRelease;
+    hook.resolve();
+    await application.promise;
   });
-  let resolveTeardown: (() => void) | undefined;
-  let rejectTeardown: ((error: unknown) => void) | undefined;
-  const teardown = new Promise<void>((resolve, reject) => {
-    resolveTeardown = resolve;
-    rejectTeardown = reject;
-  });
+  const teardown = Promise.withResolvers<void>();
   connection.onClose(() => {
     void (async () => {
       let phase = 'pending changes';
@@ -368,9 +357,9 @@ export async function createPausedConnectionHarness(
           instance: server.hocuspocus,
           documentName: pageId,
         });
-        resolveTeardown?.();
+        teardown.resolve();
       } catch (error) {
-        rejectTeardown?.(
+        teardown.reject(
           new Error(`Paused connection teardown failed during ${phase}`, { cause: error }),
         );
       }
@@ -389,9 +378,9 @@ export async function createPausedConnectionHarness(
     connection,
     context,
     document,
-    hookResolved,
+    hookResolved: hook.promise,
     admissionsResolved: () => resolvedAdmissions,
-    releaseApply: () => releaseApply?.(),
-    teardown,
+    releaseApply: application.resolve,
+    teardown: teardown.promise,
   };
 }

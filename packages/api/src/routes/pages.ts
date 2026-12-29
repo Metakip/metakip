@@ -928,6 +928,7 @@ pagesRoute.patch(':id/move', async (c) => {
 
 export async function exportPageMarkdown(c: Context) {
   const pageId = c.req.param('id');
+  if (!pageId) throw new HTTPException(400, { message: 'Page ID is required' });
   const user = c.get('user') as { id: string };
   const result = await exportPageForUser(pageId, user.id);
   c.header('Content-Type', result.contentType);

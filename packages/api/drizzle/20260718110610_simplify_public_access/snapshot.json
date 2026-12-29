@@ -1,3643 +1,1142 @@
 {
-  "version": "8",
+  "type": "diff",
+  "version": "10",
   "dialect": "postgres",
   "id": "ff953810-9c27-44e1-9f3a-3f1f8b0db258",
   "prevIds": ["3ca4be4b-736a-4e35-b546-175e575dd120"],
-  "ddl": [
-    {
-      "isRlsEnabled": false,
-      "name": "accounts",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
-      "name": "comment_replies",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
-      "name": "comments",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
-      "name": "connection_occurrences",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
-      "name": "connections",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
-      "name": "folder_closure",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
-      "name": "folder_public_access_visits",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
-      "name": "folders",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
-      "name": "guest_identities",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
-      "name": "page_public_access_visits",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
-      "name": "page_versions",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
-      "name": "page_visits",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
-      "name": "pages",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
-      "name": "sessions",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
-      "name": "shares",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
-      "name": "templates",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
-      "name": "upload_deletion_queue",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
-      "name": "upload_page_refs",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
-      "name": "uploads",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
-      "name": "user_favorites",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
-      "name": "users",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
-      "name": "verifications",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
-      "name": "workspace_access_versions",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
-      "name": "workspace_members",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "gen_random_uuid()",
-      "generated": null,
-      "identity": null,
-      "name": "id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "accounts"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "account_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "accounts"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "provider_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "accounts"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "user_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "accounts"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "access_token",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "accounts"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "refresh_token",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "accounts"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "id_token",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "accounts"
-    },
-    {
-      "type": "timestamp",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "access_token_expires_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "accounts"
-    },
-    {
-      "type": "timestamp",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "refresh_token_expires_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "accounts"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "scope",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "accounts"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "password",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "accounts"
-    },
-    {
-      "type": "timestamp",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "created_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "accounts"
-    },
-    {
-      "type": "timestamp",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "updated_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "accounts"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "gen_random_uuid()",
-      "generated": null,
-      "identity": null,
-      "name": "id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "comment_replies"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "comment_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "comment_replies"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "user_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "comment_replies"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "guest_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "comment_replies"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "content",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "comment_replies"
-    },
-    {
-      "type": "timestamp",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "name": "created_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "comment_replies"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "gen_random_uuid()",
-      "generated": null,
-      "identity": null,
-      "name": "id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "comments"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "page_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "comments"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "user_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "comments"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "guest_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "comments"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "content",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "comments"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "anchor_block_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "comments"
-    },
-    {
-      "type": "boolean",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": "false",
-      "generated": null,
-      "identity": null,
-      "name": "resolved",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "comments"
-    },
-    {
-      "type": "timestamp",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "name": "created_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "comments"
-    },
-    {
-      "type": "timestamp",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "name": "updated_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "comments"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "gen_random_uuid()",
-      "generated": null,
-      "identity": null,
-      "name": "id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "connection_occurrences"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "connection_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "connection_occurrences"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "source_block_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "connection_occurrences"
-    },
-    {
-      "type": "integer",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "position",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "connection_occurrences"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "context",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "connection_occurrences"
-    },
-    {
-      "type": "timestamp",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "name": "created_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "connection_occurrences"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "gen_random_uuid()",
-      "generated": null,
-      "identity": null,
-      "name": "id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "connections"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "'page'",
-      "generated": null,
-      "identity": null,
-      "name": "source_type",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "connections"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "source_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "connections"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "target_type",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "connections"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "target_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "connections"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "target_slug",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "connections"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "target_label",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "connections"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "connection_type",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "connections"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "link_text",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "connections"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "link_context",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "connections"
-    },
-    {
-      "type": "integer",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "1",
-      "generated": null,
-      "identity": null,
-      "name": "occurrence_count",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "connections"
-    },
-    {
-      "type": "timestamp",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "name": "first_seen_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "connections"
-    },
-    {
-      "type": "timestamp",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "name": "updated_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "connections"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "ancestor_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "folder_closure"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "descendant_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "folder_closure"
-    },
-    {
-      "type": "integer",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "depth",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "folder_closure"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "gen_random_uuid()",
-      "generated": null,
-      "identity": null,
-      "name": "id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "folder_public_access_visits"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "folder_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "folder_public_access_visits"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "user_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "folder_public_access_visits"
-    },
-    {
-      "type": "timestamp",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "name": "first_seen_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "folder_public_access_visits"
-    },
-    {
-      "type": "timestamp",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "name": "last_seen_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "folder_public_access_visits"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "gen_random_uuid()",
-      "generated": null,
-      "identity": null,
-      "name": "id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "folders"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "parent_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "folders"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "'New Folder'",
-      "generated": null,
-      "identity": null,
-      "name": "name",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "folders"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "icon",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "folders"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "'0'",
-      "generated": null,
-      "identity": null,
-      "name": "position",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "folders"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "created_by",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "folders"
-    },
-    {
-      "type": "timestamp",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "name": "created_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "folders"
-    },
-    {
-      "type": "timestamp",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "name": "updated_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "folders"
-    },
-    {
-      "type": "boolean",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": "false",
-      "generated": null,
-      "identity": null,
-      "name": "is_deleted",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "folders"
-    },
-    {
-      "type": "timestamp",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "deleted_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "folders"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "deletion_batch_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "folders"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "public_permission",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "folders"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "'inherit'",
-      "generated": null,
-      "identity": null,
-      "name": "inheritance_policy",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "folders"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "guest_identities"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "name",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "guest_identities"
-    },
-    {
-      "type": "timestamp",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "name": "created_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "guest_identities"
-    },
-    {
-      "type": "timestamp",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "name": "last_seen_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "guest_identities"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "gen_random_uuid()",
-      "generated": null,
-      "identity": null,
-      "name": "id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "page_public_access_visits"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "page_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "page_public_access_visits"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "user_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "page_public_access_visits"
-    },
-    {
-      "type": "timestamp",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "name": "first_seen_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "page_public_access_visits"
-    },
-    {
-      "type": "timestamp",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "name": "last_seen_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "page_public_access_visits"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "gen_random_uuid()",
-      "generated": null,
-      "identity": null,
-      "name": "id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "page_versions"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "page_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "page_versions"
-    },
-    {
-      "type": "jsonb",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "content",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "page_versions"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "title",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "page_versions"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "created_by",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "page_versions"
-    },
-    {
-      "type": "timestamp",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "name": "created_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "page_versions"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "gen_random_uuid()",
-      "generated": null,
-      "identity": null,
-      "name": "id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "page_visits"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "user_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "page_visits"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "page_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "page_visits"
-    },
-    {
-      "type": "timestamp",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "name": "visited_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "page_visits"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "gen_random_uuid()",
-      "generated": null,
-      "identity": null,
-      "name": "id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "pages"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "parent_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "pages"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "'Untitled'",
-      "generated": null,
-      "identity": null,
-      "name": "title",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "pages"
-    },
-    {
-      "type": "bigint",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "0",
-      "generated": null,
-      "identity": null,
-      "name": "title_revision",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "pages"
-    },
-    {
-      "type": "tsvector",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "title_search",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "pages"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "content_search",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "pages"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "icon",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "pages"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "cover_type",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "pages"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "cover_value",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "pages"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "'0'",
-      "generated": null,
-      "identity": null,
-      "name": "position",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "pages"
-    },
-    {
-      "type": "bytea",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "ydoc",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "pages"
-    },
-    {
-      "type": "jsonb",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "properties",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "pages"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "created_by",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "pages"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "public_permission",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "pages"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "'inherit'",
-      "generated": null,
-      "identity": null,
-      "name": "inheritance_policy",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "pages"
-    },
-    {
-      "type": "timestamp",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "name": "created_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "pages"
-    },
-    {
-      "type": "timestamp",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "name": "updated_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "pages"
-    },
-    {
-      "type": "boolean",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": "false",
-      "generated": null,
-      "identity": null,
-      "name": "is_deleted",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "pages"
-    },
-    {
-      "type": "timestamp",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "deleted_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "pages"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "deletion_batch_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "pages"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "gen_random_uuid()",
-      "generated": null,
-      "identity": null,
-      "name": "id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "sessions"
-    },
-    {
-      "type": "timestamp",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "expires_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "sessions"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "token",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "sessions"
-    },
-    {
-      "type": "timestamp",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "created_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "sessions"
-    },
-    {
-      "type": "timestamp",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "updated_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "sessions"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "ip_address",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "sessions"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "user_agent",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "sessions"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "user_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "sessions"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "gen_random_uuid()",
-      "generated": null,
-      "identity": null,
-      "name": "id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "shares"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "entity_type",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "shares"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "entity_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "shares"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "shared_by",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "shares"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "recipient_user_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "shares"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "'view'",
-      "generated": null,
-      "identity": null,
-      "name": "permission",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "shares"
-    },
-    {
-      "type": "timestamp",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "name": "created_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "shares"
-    },
-    {
-      "type": "timestamp",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "name": "updated_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "shares"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "gen_random_uuid()",
-      "generated": null,
-      "identity": null,
-      "name": "id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "templates"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "title",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "templates"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "icon",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "templates"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "description",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "templates"
-    },
-    {
-      "type": "jsonb",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "content_blocks",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "templates"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "created_by",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "templates"
-    },
-    {
-      "type": "timestamp",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "name": "created_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "templates"
-    },
-    {
-      "type": "timestamp",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "name": "updated_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "templates"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "gen_random_uuid()",
-      "generated": null,
-      "identity": null,
-      "name": "id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "upload_deletion_queue"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "filename",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "upload_deletion_queue"
-    },
-    {
-      "type": "integer",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "0",
-      "generated": null,
-      "identity": null,
-      "name": "attempts",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "upload_deletion_queue"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "last_error",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "upload_deletion_queue"
-    },
-    {
-      "type": "timestamp",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "name": "created_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "upload_deletion_queue"
-    },
-    {
-      "type": "timestamp",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "name": "updated_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "upload_deletion_queue"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "gen_random_uuid()",
-      "generated": null,
-      "identity": null,
-      "name": "id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "upload_page_refs"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "upload_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "upload_page_refs"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "page_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "upload_page_refs"
-    },
-    {
-      "type": "timestamp",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "name": "created_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "upload_page_refs"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "gen_random_uuid()",
-      "generated": null,
-      "identity": null,
-      "name": "id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "uploads"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "filename",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "uploads"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "original_name",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "uploads"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "mime_type",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "uploads"
-    },
-    {
-      "type": "integer",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "size",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "uploads"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "uploaded_by",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "uploads"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "uploaded_by_guest_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "uploads"
-    },
-    {
-      "type": "timestamp",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "name": "created_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "uploads"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "gen_random_uuid()",
-      "generated": null,
-      "identity": null,
-      "name": "id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "user_favorites"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "user_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "user_favorites"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "'page'",
-      "generated": null,
-      "identity": null,
-      "name": "entity_type",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "user_favorites"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "entity_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "user_favorites"
-    },
-    {
-      "type": "timestamp",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "name": "created_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "user_favorites"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "gen_random_uuid()",
-      "generated": null,
-      "identity": null,
-      "name": "id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "users"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "email",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "users"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "name",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "users"
-    },
-    {
-      "type": "boolean",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": "false",
-      "generated": null,
-      "identity": null,
-      "name": "email_verified",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "users"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "image",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "users"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "avatar_url",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "users"
-    },
-    {
-      "type": "timestamp",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "name": "created_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "users"
-    },
-    {
-      "type": "timestamp",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "name": "updated_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "users"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "gen_random_uuid()",
-      "generated": null,
-      "identity": null,
-      "name": "id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "verifications"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "identifier",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "verifications"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "value",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "verifications"
-    },
-    {
-      "type": "timestamp",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "expires_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "verifications"
-    },
-    {
-      "type": "timestamp",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "created_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "verifications"
-    },
-    {
-      "type": "timestamp",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "updated_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "verifications"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "workspace_owner_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "workspace_access_versions"
-    },
-    {
-      "type": "bigint",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "0",
-      "generated": null,
-      "identity": null,
-      "name": "version",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "workspace_access_versions"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "gen_random_uuid()",
-      "generated": null,
-      "identity": null,
-      "name": "id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "workspace_members"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "workspace_owner_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "workspace_members"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "member_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "workspace_members"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "'editor'",
-      "generated": null,
-      "identity": null,
-      "name": "role",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "workspace_members"
-    },
-    {
-      "type": "timestamp",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "name": "created_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "workspace_members"
-    },
-    {
-      "nameExplicit": true,
-      "columns": [
-        {
-          "value": "connection_id",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        }
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "guest_identities"],
+      "writes": [
+        "s|tbl|public.guest_identities",
+        "n|tbl|public.guest_identities",
+        "e|tbl|public.guest_identities",
+        "n|rel|public.guest_identities",
+        "n|type|public.guest_identities",
+        "n|rel|public.guest_identities_pkey"
       ],
-      "isUnique": false,
-      "where": null,
-      "with": "",
-      "method": "btree",
-      "concurrently": false,
-      "name": "connection_occurrences_connection_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "connection_occurrences"
+      "reads": ["n|sch|public"]
     },
     {
-      "nameExplicit": true,
-      "columns": [
-        {
-          "value": "source_type",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        },
-        {
-          "value": "source_id",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        },
-        {
-          "value": "connection_type",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        }
+      "statementType": "rename_table",
+      "statementTarget": ["table", "public", "folder_access_events"],
+      "writes": [
+        "s|tbl|public.folder_access_events",
+        "n|tbl|public.folder_access_events",
+        "n|rel|public.folder_access_events",
+        "n|type|public.folder_access_events",
+        "s|tbl|public.folder_public_access_visits",
+        "n|tbl|public.folder_public_access_visits",
+        "n|rel|public.folder_public_access_visits",
+        "n|type|public.folder_public_access_visits"
       ],
-      "isUnique": false,
-      "where": null,
-      "with": "",
-      "method": "btree",
-      "concurrently": false,
-      "name": "connections_source_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "connections"
+      "reads": ["n|sch|public"]
     },
     {
-      "nameExplicit": true,
-      "columns": [
-        {
-          "value": "target_type",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        },
-        {
-          "value": "target_id",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        },
-        {
-          "value": "connection_type",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        }
+      "statementType": "rename_table",
+      "statementTarget": ["table", "public", "page_access_events"],
+      "writes": [
+        "s|tbl|public.page_access_events",
+        "n|tbl|public.page_access_events",
+        "n|rel|public.page_access_events",
+        "n|type|public.page_access_events",
+        "s|tbl|public.page_public_access_visits",
+        "n|tbl|public.page_public_access_visits",
+        "n|rel|public.page_public_access_visits",
+        "n|type|public.page_public_access_visits"
       ],
-      "isUnique": false,
-      "where": null,
-      "with": "",
-      "method": "btree",
-      "concurrently": false,
-      "name": "connections_target_id_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "connections"
+      "reads": ["n|sch|public"]
     },
     {
-      "nameExplicit": true,
-      "columns": [
-        {
-          "value": "target_type",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        },
-        {
-          "value": "target_slug",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        },
-        {
-          "value": "connection_type",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        }
+      "statementType": "drop_unique",
+      "statementTarget": ["table", "public", "shares"],
+      "writes": [
+        "s|uq|public.shares.shares_token_key",
+        "n|uq|public.shares.shares_token_key",
+        "e|uq|public.shares.shares_token_key",
+        "n|con|public.shares.shares_token_key",
+        "n|rel|public.shares_token_key"
       ],
-      "isUnique": false,
-      "where": null,
-      "with": "",
-      "method": "btree",
-      "concurrently": false,
-      "name": "connections_target_slug_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "connections"
+      "reads": ["n|tbl|public.shares", "n|sch|public", "e|col|public.shares.token"],
+      "sharedWrites": ["e|uniqueness|public.shares.token"]
     },
     {
-      "nameExplicit": true,
-      "columns": [
-        {
-          "value": "descendant_id",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        }
+      "statementType": "drop_unique",
+      "statementTarget": ["table", "public", "folder_public_access_visits"],
+      "writes": [
+        "s|uq|public.folder_public_access_visits.folder_access_events_folder_id_user_id_source_token_unique",
+        "n|uq|public.folder_public_access_visits.folder_access_events_folder_id_user_id_source_token_unique",
+        "e|uq|public.folder_public_access_visits.folder_access_events_folder_id_user_id_source_token_unique",
+        "n|con|public.folder_public_access_visits.folder_access_events_folder_id_user_id_source_token_unique",
+        "n|rel|public.folder_access_events_folder_id_user_id_source_token_unique"
       ],
-      "isUnique": false,
-      "where": null,
-      "with": "",
-      "method": "btree",
-      "concurrently": false,
-      "name": "folder_closure_descendant_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "folder_closure"
-    },
-    {
-      "nameExplicit": true,
-      "columns": [
-        {
-          "value": "ancestor_id",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        }
+      "reads": [
+        "n|tbl|public.folder_public_access_visits",
+        "n|sch|public",
+        "e|col|public.folder_public_access_visits.folder_id",
+        "e|col|public.folder_public_access_visits.user_id",
+        "e|col|public.folder_public_access_visits.source",
+        "e|col|public.folder_public_access_visits.token"
       ],
-      "isUnique": false,
-      "where": null,
-      "with": "",
-      "method": "btree",
-      "concurrently": false,
-      "name": "folder_closure_ancestor_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "folder_closure"
+      "sharedWrites": [
+        "e|uniqueness|public.folder_public_access_visits.folder_id.source.token.user_id"
+      ]
     },
     {
-      "nameExplicit": true,
-      "columns": [
-        {
-          "value": "user_id",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        }
+      "statementType": "drop_unique",
+      "statementTarget": ["table", "public", "page_public_access_visits"],
+      "writes": [
+        "s|uq|public.page_public_access_visits.page_access_events_page_id_user_id_source_token_unique",
+        "n|uq|public.page_public_access_visits.page_access_events_page_id_user_id_source_token_unique",
+        "e|uq|public.page_public_access_visits.page_access_events_page_id_user_id_source_token_unique",
+        "n|con|public.page_public_access_visits.page_access_events_page_id_user_id_source_token_unique",
+        "n|rel|public.page_access_events_page_id_user_id_source_token_unique"
       ],
-      "isUnique": false,
-      "where": null,
-      "with": "",
-      "method": "btree",
-      "concurrently": false,
-      "name": "folder_public_access_visits_user_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "folder_public_access_visits"
-    },
-    {
-      "nameExplicit": true,
-      "columns": [
-        {
-          "value": "user_id",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        }
+      "reads": [
+        "n|tbl|public.page_public_access_visits",
+        "n|sch|public",
+        "e|col|public.page_public_access_visits.page_id",
+        "e|col|public.page_public_access_visits.user_id",
+        "e|col|public.page_public_access_visits.source",
+        "e|col|public.page_public_access_visits.token"
       ],
-      "isUnique": false,
-      "where": null,
-      "with": "",
-      "method": "btree",
-      "concurrently": false,
-      "name": "page_public_access_visits_user_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "page_public_access_visits"
+      "sharedWrites": ["e|uniqueness|public.page_public_access_visits.page_id.source.token.user_id"]
     },
     {
-      "nameExplicit": true,
-      "columns": [
-        {
-          "value": "title_search",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        }
+      "statementType": "drop_unique",
+      "statementTarget": ["table", "public", "pages"],
+      "writes": [
+        "s|uq|public.pages.pages_public_token_key",
+        "n|uq|public.pages.pages_public_token_key",
+        "e|uq|public.pages.pages_public_token_key",
+        "n|con|public.pages.pages_public_token_key",
+        "n|rel|public.pages_public_token_key"
       ],
-      "isUnique": false,
-      "where": null,
-      "with": "",
-      "method": "gin",
-      "concurrently": false,
-      "name": "pages_title_search_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "pages"
+      "reads": ["n|tbl|public.pages", "n|sch|public", "e|col|public.pages.public_token"],
+      "sharedWrites": ["e|uniqueness|public.pages.public_token"]
     },
     {
-      "nameExplicit": true,
-      "columns": [
-        {
-          "value": "token",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        }
+      "statementType": "drop_check",
+      "statementTarget": ["table", "public", "shares"],
+      "writes": [
+        "s|ck|public.shares.shares_public_link_permission_check",
+        "n|ck|public.shares.shares_public_link_permission_check",
+        "e|ck|public.shares.shares_public_link_permission_check",
+        "n|con|public.shares.shares_public_link_permission_check"
       ],
-      "isUnique": false,
-      "where": null,
-      "with": "",
-      "method": "btree",
-      "concurrently": false,
-      "name": "sessions_token_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "sessions"
+      "reads": [
+        "n|tbl|public.shares",
+        "n|sch|public",
+        "e|col|public.shares.token",
+        "e|col|public.shares.permission"
+      ]
     },
     {
-      "nameExplicit": true,
-      "columns": [
-        {
-          "value": "entity_type",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        },
-        {
-          "value": "entity_id",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        }
+      "statementType": "rename_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "page_public_access_visits",
+        "page_access_events_page_user_idx"
       ],
-      "isUnique": false,
-      "where": null,
-      "with": "",
-      "method": "btree",
-      "concurrently": false,
-      "name": "shares_entity_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "shares"
-    },
-    {
-      "nameExplicit": true,
-      "columns": [
-        {
-          "value": "recipient_user_id",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        }
+      "writes": [
+        "s|idx|public.page_access_events_page_user_idx",
+        "n|idx|public.page_access_events_page_user_idx",
+        "n|rel|public.page_access_events_page_user_idx",
+        "s|idx|public.page_public_access_visits_user_idx",
+        "n|idx|public.page_public_access_visits_user_idx",
+        "n|rel|public.page_public_access_visits_user_idx"
       ],
-      "isUnique": false,
-      "where": null,
-      "with": "",
-      "method": "btree",
-      "concurrently": false,
-      "name": "shares_recipient_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "shares"
+      "reads": [
+        "e|tbl|public.page_public_access_visits",
+        "n|sch|public",
+        "e|col|public.page_public_access_visits.user_id"
+      ]
     },
     {
-      "nameExplicit": true,
-      "columns": [
-        {
-          "value": "updated_at",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        },
-        {
-          "value": "id",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        }
+      "statementType": "rename_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "folder_public_access_visits",
+        "folder_access_events_folder_user_idx"
       ],
-      "isUnique": false,
-      "where": null,
-      "with": "",
-      "method": "btree",
-      "concurrently": false,
-      "name": "upload_deletion_queue_updated_at_id_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "upload_deletion_queue"
-    },
-    {
-      "nameExplicit": true,
-      "columns": [
-        {
-          "value": "upload_id",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        }
+      "writes": [
+        "s|idx|public.folder_access_events_folder_user_idx",
+        "n|idx|public.folder_access_events_folder_user_idx",
+        "n|rel|public.folder_access_events_folder_user_idx",
+        "s|idx|public.folder_public_access_visits_user_idx",
+        "n|idx|public.folder_public_access_visits_user_idx",
+        "n|rel|public.folder_public_access_visits_user_idx"
       ],
-      "isUnique": false,
-      "where": null,
-      "with": "",
-      "method": "btree",
-      "concurrently": false,
-      "name": "upload_page_refs_upload_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "upload_page_refs"
+      "reads": [
+        "e|tbl|public.folder_public_access_visits",
+        "n|sch|public",
+        "e|col|public.folder_public_access_visits.user_id"
+      ]
     },
     {
-      "nameExplicit": true,
-      "columns": [
-        {
-          "value": "page_id",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        }
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "page_public_access_visits",
+        "page_access_events_token_idx"
       ],
-      "isUnique": false,
-      "where": null,
-      "with": "",
-      "method": "btree",
-      "concurrently": false,
-      "name": "upload_page_refs_page_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "upload_page_refs"
-    },
-    {
-      "nameExplicit": true,
-      "columns": [
-        {
-          "value": "entity_type",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        },
-        {
-          "value": "entity_id",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        }
+      "writes": [
+        "s|idx|public.page_access_events_token_idx",
+        "n|idx|public.page_access_events_token_idx",
+        "e|idx|public.page_access_events_token_idx",
+        "n|rel|public.page_access_events_token_idx"
       ],
-      "isUnique": false,
-      "where": null,
-      "with": "",
-      "method": "btree",
-      "concurrently": false,
-      "name": "user_favorites_entity_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "user_favorites"
-    },
-    {
-      "nameExplicit": false,
-      "columns": ["user_id"],
-      "schemaTo": "public",
-      "tableTo": "users",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "accounts_user_id_users_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "accounts"
-    },
-    {
-      "nameExplicit": false,
-      "columns": ["comment_id"],
-      "schemaTo": "public",
-      "tableTo": "comments",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "comment_replies_comment_id_comments_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "comment_replies"
-    },
-    {
-      "nameExplicit": false,
-      "columns": ["user_id"],
-      "schemaTo": "public",
-      "tableTo": "users",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "comment_replies_user_id_users_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "comment_replies"
-    },
-    {
-      "nameExplicit": false,
-      "columns": ["guest_id"],
-      "schemaTo": "public",
-      "tableTo": "guest_identities",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "NO ACTION",
-      "name": "comment_replies_guest_id_guest_identities_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "comment_replies"
-    },
-    {
-      "nameExplicit": false,
-      "columns": ["page_id"],
-      "schemaTo": "public",
-      "tableTo": "pages",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "comments_page_id_pages_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "comments"
-    },
-    {
-      "nameExplicit": false,
-      "columns": ["user_id"],
-      "schemaTo": "public",
-      "tableTo": "users",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "comments_user_id_users_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "comments"
-    },
-    {
-      "nameExplicit": false,
-      "columns": ["guest_id"],
-      "schemaTo": "public",
-      "tableTo": "guest_identities",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "NO ACTION",
-      "name": "comments_guest_id_guest_identities_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "comments"
-    },
-    {
-      "nameExplicit": false,
-      "columns": ["connection_id"],
-      "schemaTo": "public",
-      "tableTo": "connections",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "connection_occurrences_connection_id_connections_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "connection_occurrences"
-    },
-    {
-      "nameExplicit": false,
-      "columns": ["source_id"],
-      "schemaTo": "public",
-      "tableTo": "pages",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "connections_source_id_pages_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "connections"
-    },
-    {
-      "nameExplicit": false,
-      "columns": ["ancestor_id"],
-      "schemaTo": "public",
-      "tableTo": "folders",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "folder_closure_ancestor_id_folders_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "folder_closure"
-    },
-    {
-      "nameExplicit": false,
-      "columns": ["descendant_id"],
-      "schemaTo": "public",
-      "tableTo": "folders",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "folder_closure_descendant_id_folders_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "folder_closure"
-    },
-    {
-      "nameExplicit": false,
-      "columns": ["folder_id"],
-      "schemaTo": "public",
-      "tableTo": "folders",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "folder_access_events_folder_id_folders_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "folder_public_access_visits"
-    },
-    {
-      "nameExplicit": false,
-      "columns": ["user_id"],
-      "schemaTo": "public",
-      "tableTo": "users",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "folder_access_events_user_id_users_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "folder_public_access_visits"
-    },
-    {
-      "nameExplicit": false,
-      "columns": ["parent_id"],
-      "schemaTo": "public",
-      "tableTo": "folders",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "folders_parent_id_folders_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "folders"
-    },
-    {
-      "nameExplicit": false,
-      "columns": ["created_by"],
-      "schemaTo": "public",
-      "tableTo": "users",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "NO ACTION",
-      "name": "folders_created_by_users_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "folders"
-    },
-    {
-      "nameExplicit": false,
-      "columns": ["page_id"],
-      "schemaTo": "public",
-      "tableTo": "pages",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "page_access_events_page_id_pages_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "page_public_access_visits"
-    },
-    {
-      "nameExplicit": false,
-      "columns": ["user_id"],
-      "schemaTo": "public",
-      "tableTo": "users",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "page_access_events_user_id_users_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "page_public_access_visits"
-    },
-    {
-      "nameExplicit": false,
-      "columns": ["page_id"],
-      "schemaTo": "public",
-      "tableTo": "pages",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "page_versions_page_id_pages_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "page_versions"
-    },
-    {
-      "nameExplicit": false,
-      "columns": ["created_by"],
-      "schemaTo": "public",
-      "tableTo": "users",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "SET NULL",
-      "name": "page_versions_created_by_users_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "page_versions"
-    },
-    {
-      "nameExplicit": false,
-      "columns": ["user_id"],
-      "schemaTo": "public",
-      "tableTo": "users",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "page_visits_user_id_users_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "page_visits"
-    },
-    {
-      "nameExplicit": false,
-      "columns": ["page_id"],
-      "schemaTo": "public",
-      "tableTo": "pages",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "page_visits_page_id_pages_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "page_visits"
-    },
-    {
-      "nameExplicit": false,
-      "columns": ["parent_id"],
-      "schemaTo": "public",
-      "tableTo": "folders",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "pages_parent_id_folders_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "pages"
-    },
-    {
-      "nameExplicit": false,
-      "columns": ["created_by"],
-      "schemaTo": "public",
-      "tableTo": "users",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "NO ACTION",
-      "name": "pages_created_by_users_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "pages"
-    },
-    {
-      "nameExplicit": false,
-      "columns": ["user_id"],
-      "schemaTo": "public",
-      "tableTo": "users",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "sessions_user_id_users_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "sessions"
-    },
-    {
-      "nameExplicit": false,
-      "columns": ["shared_by"],
-      "schemaTo": "public",
-      "tableTo": "users",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "SET NULL",
-      "name": "shares_shared_by_users_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "shares"
-    },
-    {
-      "nameExplicit": false,
-      "columns": ["recipient_user_id"],
-      "schemaTo": "public",
-      "tableTo": "users",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "shares_recipient_user_id_users_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "shares"
-    },
-    {
-      "nameExplicit": false,
-      "columns": ["created_by"],
-      "schemaTo": "public",
-      "tableTo": "users",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "SET NULL",
-      "name": "templates_created_by_users_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "templates"
-    },
-    {
-      "nameExplicit": false,
-      "columns": ["upload_id"],
-      "schemaTo": "public",
-      "tableTo": "uploads",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "upload_page_refs_upload_id_uploads_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "upload_page_refs"
-    },
-    {
-      "nameExplicit": false,
-      "columns": ["page_id"],
-      "schemaTo": "public",
-      "tableTo": "pages",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "upload_page_refs_page_id_pages_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "upload_page_refs"
-    },
-    {
-      "nameExplicit": false,
-      "columns": ["uploaded_by"],
-      "schemaTo": "public",
-      "tableTo": "users",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "uploads_uploaded_by_users_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "uploads"
-    },
-    {
-      "nameExplicit": false,
-      "columns": ["uploaded_by_guest_id"],
-      "schemaTo": "public",
-      "tableTo": "guest_identities",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "NO ACTION",
-      "name": "uploads_uploaded_by_guest_id_guest_identities_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "uploads"
-    },
-    {
-      "nameExplicit": false,
-      "columns": ["user_id"],
-      "schemaTo": "public",
-      "tableTo": "users",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "user_favorites_user_id_users_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "user_favorites"
-    },
-    {
-      "nameExplicit": false,
-      "columns": ["workspace_owner_id"],
-      "schemaTo": "public",
-      "tableTo": "users",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "workspace_access_versions_workspace_owner_id_users_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "workspace_access_versions"
-    },
-    {
-      "nameExplicit": false,
-      "columns": ["workspace_owner_id"],
-      "schemaTo": "public",
-      "tableTo": "users",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "workspace_members_workspace_owner_id_users_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "workspace_members"
-    },
-    {
-      "nameExplicit": false,
-      "columns": ["member_id"],
-      "schemaTo": "public",
-      "tableTo": "users",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "workspace_members_member_id_users_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "workspace_members"
-    },
-    {
-      "columns": ["id"],
-      "nameExplicit": false,
-      "name": "accounts_pkey",
-      "schema": "public",
-      "table": "accounts",
-      "entityType": "pks"
-    },
-    {
-      "columns": ["id"],
-      "nameExplicit": false,
-      "name": "comment_replies_pkey",
-      "schema": "public",
-      "table": "comment_replies",
-      "entityType": "pks"
-    },
-    {
-      "columns": ["id"],
-      "nameExplicit": false,
-      "name": "comments_pkey",
-      "schema": "public",
-      "table": "comments",
-      "entityType": "pks"
-    },
-    {
-      "columns": ["id"],
-      "nameExplicit": false,
-      "name": "connection_occurrences_pkey",
-      "schema": "public",
-      "table": "connection_occurrences",
-      "entityType": "pks"
-    },
-    {
-      "columns": ["id"],
-      "nameExplicit": false,
-      "name": "connections_pkey",
-      "schema": "public",
-      "table": "connections",
-      "entityType": "pks"
-    },
-    {
-      "columns": ["id"],
-      "nameExplicit": false,
-      "name": "folder_access_events_pkey",
-      "schema": "public",
-      "table": "folder_public_access_visits",
-      "entityType": "pks"
-    },
-    {
-      "columns": ["id"],
-      "nameExplicit": false,
-      "name": "folders_pkey",
-      "schema": "public",
-      "table": "folders",
-      "entityType": "pks"
-    },
-    {
-      "columns": ["id"],
-      "nameExplicit": false,
-      "name": "guest_identities_pkey",
-      "schema": "public",
-      "table": "guest_identities",
-      "entityType": "pks"
-    },
-    {
-      "columns": ["id"],
-      "nameExplicit": false,
-      "name": "page_access_events_pkey",
-      "schema": "public",
-      "table": "page_public_access_visits",
-      "entityType": "pks"
-    },
-    {
-      "columns": ["id"],
-      "nameExplicit": false,
-      "name": "page_versions_pkey",
-      "schema": "public",
-      "table": "page_versions",
-      "entityType": "pks"
-    },
-    {
-      "columns": ["id"],
-      "nameExplicit": false,
-      "name": "page_visits_pkey",
-      "schema": "public",
-      "table": "page_visits",
-      "entityType": "pks"
-    },
-    {
-      "columns": ["id"],
-      "nameExplicit": false,
-      "name": "pages_pkey",
-      "schema": "public",
-      "table": "pages",
-      "entityType": "pks"
-    },
-    {
-      "columns": ["id"],
-      "nameExplicit": false,
-      "name": "sessions_pkey",
-      "schema": "public",
-      "table": "sessions",
-      "entityType": "pks"
-    },
-    {
-      "columns": ["id"],
-      "nameExplicit": false,
-      "name": "shares_pkey",
-      "schema": "public",
-      "table": "shares",
-      "entityType": "pks"
-    },
-    {
-      "columns": ["id"],
-      "nameExplicit": false,
-      "name": "templates_pkey",
-      "schema": "public",
-      "table": "templates",
-      "entityType": "pks"
-    },
-    {
-      "columns": ["id"],
-      "nameExplicit": false,
-      "name": "upload_deletion_queue_pkey",
-      "schema": "public",
-      "table": "upload_deletion_queue",
-      "entityType": "pks"
-    },
-    {
-      "columns": ["id"],
-      "nameExplicit": false,
-      "name": "upload_page_refs_pkey",
-      "schema": "public",
-      "table": "upload_page_refs",
-      "entityType": "pks"
-    },
-    {
-      "columns": ["id"],
-      "nameExplicit": false,
-      "name": "uploads_pkey",
-      "schema": "public",
-      "table": "uploads",
-      "entityType": "pks"
-    },
-    {
-      "columns": ["id"],
-      "nameExplicit": false,
-      "name": "user_favorites_pkey",
-      "schema": "public",
-      "table": "user_favorites",
-      "entityType": "pks"
-    },
-    {
-      "columns": ["id"],
-      "nameExplicit": false,
-      "name": "users_pkey",
-      "schema": "public",
-      "table": "users",
-      "entityType": "pks"
-    },
-    {
-      "columns": ["id"],
-      "nameExplicit": false,
-      "name": "verifications_pkey",
-      "schema": "public",
-      "table": "verifications",
-      "entityType": "pks"
-    },
-    {
-      "columns": ["workspace_owner_id"],
-      "nameExplicit": false,
-      "name": "workspace_access_versions_pkey",
-      "schema": "public",
-      "table": "workspace_access_versions",
-      "entityType": "pks"
-    },
-    {
-      "columns": ["id"],
-      "nameExplicit": false,
-      "name": "workspace_members_pkey",
-      "schema": "public",
-      "table": "workspace_members",
-      "entityType": "pks"
-    },
-    {
-      "nameExplicit": false,
-      "columns": ["source_type", "source_id", "target_type", "target_slug", "connection_type"],
-      "nullsNotDistinct": false,
-      "name": "connections_source_type_source_id_target_type_target_slug_connection_type_unique",
-      "entityType": "uniques",
-      "schema": "public",
-      "table": "connections"
-    },
-    {
-      "nameExplicit": true,
-      "columns": ["ancestor_id", "descendant_id"],
-      "nullsNotDistinct": false,
-      "name": "folder_closure_pk",
-      "entityType": "uniques",
-      "schema": "public",
-      "table": "folder_closure"
-    },
-    {
-      "nameExplicit": true,
-      "columns": ["folder_id", "user_id"],
-      "nullsNotDistinct": false,
-      "name": "folder_public_access_visits_folder_user_unique",
-      "entityType": "uniques",
-      "schema": "public",
-      "table": "folder_public_access_visits"
-    },
-    {
-      "nameExplicit": true,
-      "columns": ["page_id", "user_id"],
-      "nullsNotDistinct": false,
-      "name": "page_public_access_visits_page_user_unique",
-      "entityType": "uniques",
-      "schema": "public",
-      "table": "page_public_access_visits"
-    },
-    {
-      "nameExplicit": false,
-      "columns": ["user_id", "page_id"],
-      "nullsNotDistinct": false,
-      "name": "page_visits_user_id_page_id_unique",
-      "entityType": "uniques",
-      "schema": "public",
-      "table": "page_visits"
-    },
-    {
-      "nameExplicit": true,
-      "columns": ["entity_type", "entity_id", "recipient_user_id"],
-      "nullsNotDistinct": false,
-      "name": "shares_recipient_unique",
-      "entityType": "uniques",
-      "schema": "public",
-      "table": "shares"
-    },
-    {
-      "nameExplicit": true,
-      "columns": ["upload_id", "page_id"],
-      "nullsNotDistinct": false,
-      "name": "upload_page_refs_upload_page_unique",
-      "entityType": "uniques",
-      "schema": "public",
-      "table": "upload_page_refs"
-    },
-    {
-      "nameExplicit": false,
-      "columns": ["user_id", "entity_type", "entity_id"],
-      "nullsNotDistinct": false,
-      "name": "user_favorites_user_id_entity_type_entity_id_unique",
-      "entityType": "uniques",
-      "schema": "public",
-      "table": "user_favorites"
-    },
-    {
-      "nameExplicit": true,
-      "columns": ["workspace_owner_id", "member_id"],
-      "nullsNotDistinct": false,
-      "name": "workspace_members_owner_member_unique",
-      "entityType": "uniques",
-      "schema": "public",
-      "table": "workspace_members"
-    },
-    {
-      "nameExplicit": false,
-      "columns": ["filename"],
-      "nullsNotDistinct": false,
-      "name": "upload_deletion_queue_filename_key",
-      "schema": "public",
-      "table": "upload_deletion_queue",
-      "entityType": "uniques"
-    },
-    {
-      "nameExplicit": false,
-      "columns": ["filename"],
-      "nullsNotDistinct": false,
-      "name": "uploads_filename_key",
-      "schema": "public",
-      "table": "uploads",
-      "entityType": "uniques"
-    },
-    {
-      "nameExplicit": false,
-      "columns": ["email"],
-      "nullsNotDistinct": false,
-      "name": "users_email_key",
-      "schema": "public",
-      "table": "users",
-      "entityType": "uniques"
-    },
-    {
-      "value": "num_nonnulls(\"user_id\", \"guest_id\") = 1",
-      "name": "comment_replies_author_check",
-      "entityType": "checks",
-      "schema": "public",
-      "table": "comment_replies"
-    },
-    {
-      "value": "num_nonnulls(\"user_id\", \"guest_id\") = 1",
-      "name": "comments_author_check",
-      "entityType": "checks",
-      "schema": "public",
-      "table": "comments"
-    },
-    {
-      "value": "char_length(\"position\") <= 128 and \"position\" ~ '^[+-]?([0-9]+([.][0-9]*)?|[.][0-9]+)$'",
-      "name": "folders_position_numeric_check",
-      "entityType": "checks",
-      "schema": "public",
-      "table": "folders"
-    },
-    {
-      "value": "\"public_permission\" is null or \"public_permission\" in ('view', 'edit')",
-      "name": "folders_public_permission_check",
-      "entityType": "checks",
-      "schema": "public",
-      "table": "folders"
-    },
-    {
-      "value": "\"title\" is null or char_length(\"title\") <= 250",
-      "name": "page_versions_title_length_check",
-      "entityType": "checks",
-      "schema": "public",
-      "table": "page_versions"
-    },
-    {
-      "value": "char_length(\"title\") <= 250",
-      "name": "pages_title_length_check",
-      "entityType": "checks",
-      "schema": "public",
-      "table": "pages"
-    },
-    {
-      "value": "char_length(\"position\") <= 128 and \"position\" ~ '^[+-]?([0-9]+([.][0-9]*)?|[.][0-9]+)$'",
-      "name": "pages_position_numeric_check",
-      "entityType": "checks",
-      "schema": "public",
-      "table": "pages"
-    },
-    {
-      "value": "\"public_permission\" is null or \"public_permission\" in ('view', 'edit')",
-      "name": "pages_public_permission_check",
-      "entityType": "checks",
-      "schema": "public",
-      "table": "pages"
-    },
-    {
-      "value": "num_nonnulls(\"uploaded_by\", \"uploaded_by_guest_id\") = 1",
-      "name": "uploads_uploader_check",
-      "entityType": "checks",
-      "schema": "public",
-      "table": "uploads"
+      "reads": [
+        "e|tbl|public.page_public_access_visits",
+        "n|sch|public",
+        "e|col|public.page_public_access_visits.token"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "folder_public_access_visits",
+        "folder_access_events_token_idx"
+      ],
+      "writes": [
+        "s|idx|public.folder_access_events_token_idx",
+        "n|idx|public.folder_access_events_token_idx",
+        "e|idx|public.folder_access_events_token_idx",
+        "n|rel|public.folder_access_events_token_idx"
+      ],
+      "reads": [
+        "e|tbl|public.folder_public_access_visits",
+        "n|sch|public",
+        "e|col|public.folder_public_access_visits.token"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": ["index", "public", "shares", "shares_token_idx"],
+      "writes": [
+        "s|idx|public.shares_token_idx",
+        "n|idx|public.shares_token_idx",
+        "e|idx|public.shares_token_idx",
+        "n|rel|public.shares_token_idx"
+      ],
+      "reads": ["e|tbl|public.shares", "n|sch|public", "e|col|public.shares.token"],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": ["index", "public", "shares", "shares_expires_at_idx"],
+      "writes": [
+        "s|idx|public.shares_expires_at_idx",
+        "n|idx|public.shares_expires_at_idx",
+        "e|idx|public.shares_expires_at_idx",
+        "n|rel|public.shares_expires_at_idx"
+      ],
+      "reads": ["e|tbl|public.shares", "n|sch|public", "e|col|public.shares.expires_at"],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": ["index", "public", "shares", "shares_link_unique"],
+      "writes": [
+        "s|idx|public.shares_link_unique",
+        "n|idx|public.shares_link_unique",
+        "e|idx|public.shares_link_unique",
+        "n|rel|public.shares_link_unique"
+      ],
+      "reads": [
+        "e|tbl|public.shares",
+        "n|sch|public",
+        "e|col|public.shares.entity_type",
+        "e|col|public.shares.entity_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "comment_replies", "guest_id"],
+      "writes": [
+        "s|col|public.comment_replies.guest_id",
+        "n|col|public.comment_replies.guest_id",
+        "e|col|public.comment_replies.guest_id"
+      ],
+      "reads": ["n|tbl|public.comment_replies", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "comments", "guest_id"],
+      "writes": [
+        "s|col|public.comments.guest_id",
+        "n|col|public.comments.guest_id",
+        "e|col|public.comments.guest_id"
+      ],
+      "reads": ["n|tbl|public.comments", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "folders", "public_permission"],
+      "writes": [
+        "s|col|public.folders.public_permission",
+        "n|col|public.folders.public_permission",
+        "e|col|public.folders.public_permission"
+      ],
+      "reads": ["n|tbl|public.folders", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "pages", "public_permission"],
+      "writes": [
+        "s|col|public.pages.public_permission",
+        "n|col|public.pages.public_permission",
+        "e|col|public.pages.public_permission"
+      ],
+      "reads": ["n|tbl|public.pages", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "uploads", "uploaded_by_guest_id"],
+      "writes": [
+        "s|col|public.uploads.uploaded_by_guest_id",
+        "n|col|public.uploads.uploaded_by_guest_id",
+        "e|col|public.uploads.uploaded_by_guest_id"
+      ],
+      "reads": ["n|tbl|public.uploads", "n|sch|public"]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": ["column", "public", "folders", "is_public"],
+      "writes": [
+        "s|col|public.folders.is_public",
+        "n|col|public.folders.is_public",
+        "e|col|public.folders.is_public"
+      ],
+      "reads": ["n|tbl|public.folders", "n|sch|public"]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": ["column", "public", "folders", "public_token"],
+      "writes": [
+        "s|col|public.folders.public_token",
+        "n|col|public.folders.public_token",
+        "e|col|public.folders.public_token"
+      ],
+      "reads": ["n|tbl|public.folders", "n|sch|public"]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": ["column", "public", "pages", "is_public"],
+      "writes": [
+        "s|col|public.pages.is_public",
+        "n|col|public.pages.is_public",
+        "e|col|public.pages.is_public"
+      ],
+      "reads": ["n|tbl|public.pages", "n|sch|public"]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": ["column", "public", "pages", "public_token"],
+      "writes": [
+        "s|col|public.pages.public_token",
+        "n|col|public.pages.public_token",
+        "e|col|public.pages.public_token"
+      ],
+      "reads": ["n|tbl|public.pages", "n|sch|public"]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": ["column", "public", "page_public_access_visits", "source"],
+      "writes": [
+        "s|col|public.page_public_access_visits.source",
+        "n|col|public.page_public_access_visits.source",
+        "e|col|public.page_public_access_visits.source"
+      ],
+      "reads": ["n|tbl|public.page_public_access_visits", "n|sch|public"]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": ["column", "public", "page_public_access_visits", "token"],
+      "writes": [
+        "s|col|public.page_public_access_visits.token",
+        "n|col|public.page_public_access_visits.token",
+        "e|col|public.page_public_access_visits.token"
+      ],
+      "reads": ["n|tbl|public.page_public_access_visits", "n|sch|public"]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": ["column", "public", "page_public_access_visits", "permission"],
+      "writes": [
+        "s|col|public.page_public_access_visits.permission",
+        "n|col|public.page_public_access_visits.permission",
+        "e|col|public.page_public_access_visits.permission"
+      ],
+      "reads": ["n|tbl|public.page_public_access_visits", "n|sch|public"]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": ["column", "public", "shares", "recipient_email"],
+      "writes": [
+        "s|col|public.shares.recipient_email",
+        "n|col|public.shares.recipient_email",
+        "e|col|public.shares.recipient_email"
+      ],
+      "reads": ["n|tbl|public.shares", "n|sch|public"]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": ["column", "public", "shares", "token"],
+      "writes": [
+        "s|col|public.shares.token",
+        "n|col|public.shares.token",
+        "e|col|public.shares.token"
+      ],
+      "reads": ["n|tbl|public.shares", "n|sch|public"]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": ["column", "public", "shares", "expires_at"],
+      "writes": [
+        "s|col|public.shares.expires_at",
+        "n|col|public.shares.expires_at",
+        "e|col|public.shares.expires_at"
+      ],
+      "reads": ["n|tbl|public.shares", "n|sch|public"]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": ["column", "public", "folder_public_access_visits", "source"],
+      "writes": [
+        "s|col|public.folder_public_access_visits.source",
+        "n|col|public.folder_public_access_visits.source",
+        "e|col|public.folder_public_access_visits.source"
+      ],
+      "reads": ["n|tbl|public.folder_public_access_visits", "n|sch|public"]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": ["column", "public", "folder_public_access_visits", "token"],
+      "writes": [
+        "s|col|public.folder_public_access_visits.token",
+        "n|col|public.folder_public_access_visits.token",
+        "e|col|public.folder_public_access_visits.token"
+      ],
+      "reads": ["n|tbl|public.folder_public_access_visits", "n|sch|public"]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": ["column", "public", "folder_public_access_visits", "permission"],
+      "writes": [
+        "s|col|public.folder_public_access_visits.permission",
+        "n|col|public.folder_public_access_visits.permission",
+        "e|col|public.folder_public_access_visits.permission"
+      ],
+      "reads": ["n|tbl|public.folder_public_access_visits", "n|sch|public"]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": ["column", "public", "shares", "recipient_user_id"],
+      "writes": ["s|colprop|public.shares.recipient_user_id.notNull"],
+      "reads": ["n|tbl|public.shares", "n|sch|public", "n|col|public.shares.recipient_user_id"],
+      "sqlHash": "27d87ebed2a03bfc"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": ["column", "public", "uploads", "uploaded_by"],
+      "writes": ["s|colprop|public.uploads.uploaded_by.notNull"],
+      "reads": ["n|tbl|public.uploads", "n|sch|public", "n|col|public.uploads.uploaded_by"],
+      "sqlHash": "a2c6d2aa339bb44b"
+    },
+    {
+      "statementType": "recreate_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "page_public_access_visits",
+        "page_public_access_visits_user_idx"
+      ],
+      "writes": [
+        "s|idx|public.page_public_access_visits_user_idx",
+        "n|idx|public.page_public_access_visits_user_idx",
+        "e|idx|public.page_public_access_visits_user_idx",
+        "n|rel|public.page_public_access_visits_user_idx"
+      ],
+      "reads": [
+        "n|tbl|public.page_public_access_visits",
+        "n|sch|public",
+        "n|col|public.page_public_access_visits.user_id"
+      ],
+      "sharedWrites": [],
+      "sqlHash": "617d37159dad12b3"
+    },
+    {
+      "statementType": "recreate_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "folder_public_access_visits",
+        "folder_public_access_visits_user_idx"
+      ],
+      "writes": [
+        "s|idx|public.folder_public_access_visits_user_idx",
+        "n|idx|public.folder_public_access_visits_user_idx",
+        "e|idx|public.folder_public_access_visits_user_idx",
+        "n|rel|public.folder_public_access_visits_user_idx"
+      ],
+      "reads": [
+        "n|tbl|public.folder_public_access_visits",
+        "n|sch|public",
+        "n|col|public.folder_public_access_visits.user_id"
+      ],
+      "sharedWrites": [],
+      "sqlHash": "829791f41ecc935d"
+    },
+    {
+      "statementType": "rename_constraint",
+      "statementTarget": ["table", "public", "shares"],
+      "writes": [
+        "s|uq|public.shares.shares_invite_unique",
+        "n|uq|public.shares.shares_invite_unique",
+        "n|con|public.shares.shares_invite_unique",
+        "n|rel|public.shares_invite_unique",
+        "s|uq|public.shares.shares_recipient_unique",
+        "n|uq|public.shares.shares_recipient_unique",
+        "n|con|public.shares.shares_recipient_unique",
+        "n|rel|public.shares_recipient_unique"
+      ],
+      "reads": [
+        "n|tbl|public.shares",
+        "n|sch|public",
+        "e|col|public.shares.entity_type",
+        "e|col|public.shares.entity_id",
+        "e|col|public.shares.recipient_user_id"
+      ]
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": ["table", "public", "folder_public_access_visits"],
+      "writes": [
+        "s|uq|public.folder_public_access_visits.folder_public_access_visits_folder_user_unique",
+        "n|uq|public.folder_public_access_visits.folder_public_access_visits_folder_user_unique",
+        "e|uq|public.folder_public_access_visits.folder_public_access_visits_folder_user_unique",
+        "n|con|public.folder_public_access_visits.folder_public_access_visits_folder_user_unique",
+        "n|rel|public.folder_public_access_visits_folder_user_unique"
+      ],
+      "reads": [
+        "n|tbl|public.folder_public_access_visits",
+        "n|sch|public",
+        "n|col|public.folder_public_access_visits.folder_id",
+        "n|col|public.folder_public_access_visits.user_id"
+      ]
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": ["table", "public", "page_public_access_visits"],
+      "writes": [
+        "s|uq|public.page_public_access_visits.page_public_access_visits_page_user_unique",
+        "n|uq|public.page_public_access_visits.page_public_access_visits_page_user_unique",
+        "e|uq|public.page_public_access_visits.page_public_access_visits_page_user_unique",
+        "n|con|public.page_public_access_visits.page_public_access_visits_page_user_unique",
+        "n|rel|public.page_public_access_visits_page_user_unique"
+      ],
+      "reads": [
+        "n|tbl|public.page_public_access_visits",
+        "n|sch|public",
+        "n|col|public.page_public_access_visits.page_id",
+        "n|col|public.page_public_access_visits.user_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "comment_replies"],
+      "writes": [
+        "s|fk|public.comment_replies.comment_replies_guest_id_guest_identities_id_fkey",
+        "n|fk|public.comment_replies.comment_replies_guest_id_guest_identities_id_fkey",
+        "e|fk|public.comment_replies.comment_replies_guest_id_guest_identities_id_fkey",
+        "n|con|public.comment_replies.comment_replies_guest_id_guest_identities_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.comment_replies",
+        "n|sch|public",
+        "n|tbl|public.guest_identities",
+        "n|sch|public",
+        "n|col|public.comment_replies.guest_id",
+        "n|col|public.guest_identities.id",
+        "e|uniqueness|public.guest_identities.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "comments"],
+      "writes": [
+        "s|fk|public.comments.comments_guest_id_guest_identities_id_fkey",
+        "n|fk|public.comments.comments_guest_id_guest_identities_id_fkey",
+        "e|fk|public.comments.comments_guest_id_guest_identities_id_fkey",
+        "n|con|public.comments.comments_guest_id_guest_identities_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.comments",
+        "n|sch|public",
+        "n|tbl|public.guest_identities",
+        "n|sch|public",
+        "n|col|public.comments.guest_id",
+        "n|col|public.guest_identities.id",
+        "e|uniqueness|public.guest_identities.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "uploads"],
+      "writes": [
+        "s|fk|public.uploads.uploads_uploaded_by_guest_id_guest_identities_id_fkey",
+        "n|fk|public.uploads.uploads_uploaded_by_guest_id_guest_identities_id_fkey",
+        "e|fk|public.uploads.uploads_uploaded_by_guest_id_guest_identities_id_fkey",
+        "n|con|public.uploads.uploads_uploaded_by_guest_id_guest_identities_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.uploads",
+        "n|sch|public",
+        "n|tbl|public.guest_identities",
+        "n|sch|public",
+        "n|col|public.uploads.uploaded_by_guest_id",
+        "n|col|public.guest_identities.id",
+        "e|uniqueness|public.guest_identities.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": ["table", "public", "comment_replies"],
+      "writes": [
+        "s|ck|public.comment_replies.comment_replies_author_check",
+        "n|ck|public.comment_replies.comment_replies_author_check",
+        "e|ck|public.comment_replies.comment_replies_author_check",
+        "n|con|public.comment_replies.comment_replies_author_check"
+      ],
+      "reads": [
+        "n|tbl|public.comment_replies",
+        "n|sch|public",
+        "n|col|public.comment_replies.user_id",
+        "n|col|public.comment_replies.guest_id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": ["table", "public", "comments"],
+      "writes": [
+        "s|ck|public.comments.comments_author_check",
+        "n|ck|public.comments.comments_author_check",
+        "e|ck|public.comments.comments_author_check",
+        "n|con|public.comments.comments_author_check"
+      ],
+      "reads": [
+        "n|tbl|public.comments",
+        "n|sch|public",
+        "n|col|public.comments.user_id",
+        "n|col|public.comments.guest_id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": ["table", "public", "folders"],
+      "writes": [
+        "s|ck|public.folders.folders_public_permission_check",
+        "n|ck|public.folders.folders_public_permission_check",
+        "e|ck|public.folders.folders_public_permission_check",
+        "n|con|public.folders.folders_public_permission_check"
+      ],
+      "reads": ["n|tbl|public.folders", "n|sch|public", "n|col|public.folders.public_permission"]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": ["table", "public", "pages"],
+      "writes": [
+        "s|ck|public.pages.pages_public_permission_check",
+        "n|ck|public.pages.pages_public_permission_check",
+        "e|ck|public.pages.pages_public_permission_check",
+        "n|con|public.pages.pages_public_permission_check"
+      ],
+      "reads": ["n|tbl|public.pages", "n|sch|public", "n|col|public.pages.public_permission"]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": ["table", "public", "uploads"],
+      "writes": [
+        "s|ck|public.uploads.uploads_uploader_check",
+        "n|ck|public.uploads.uploads_uploader_check",
+        "e|ck|public.uploads.uploads_uploader_check",
+        "n|con|public.uploads.uploads_uploader_check"
+      ],
+      "reads": [
+        "n|tbl|public.uploads",
+        "n|sch|public",
+        "n|col|public.uploads.uploaded_by",
+        "n|col|public.uploads.uploaded_by_guest_id"
+      ]
     }
   ],
-  "renames": [
-    "public.folder_access_events->public.folder_public_access_visits",
-    "public.page_access_events->public.page_public_access_visits",
-    "public.shares.shares_invite_unique->public.shares.shares_recipient_unique",
-    "public.folder_public_access_visits.folder_access_events_folder_user_idx->public.folder_public_access_visits.folder_public_access_visits_user_idx",
-    "public.page_public_access_visits.page_access_events_page_user_idx->public.page_public_access_visits.page_public_access_visits_user_idx"
+  "deltas": [
+    {
+      "op": "rename",
+      "key": "tables\u0000[\"public\",\"folder_access_events\"]",
+      "set": {
+        "name": "folder_public_access_visits"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "tables\u0000[\"public\",\"page_access_events\"]",
+      "set": {
+        "name": "page_public_access_visits"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "uniques\u0000[\"public\",\"shares\",\"shares_invite_unique\"]",
+      "set": {
+        "name": "shares_recipient_unique"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "indexes\u0000[\"public\",\"folder_access_events_folder_user_idx\"]",
+      "set": {
+        "name": "folder_public_access_visits_user_idx"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "indexes\u0000[\"public\",\"page_access_events_page_user_idx\"]",
+      "set": {
+        "name": "page_public_access_visits_user_idx"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "guest_identities",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "comment_replies",
+        "name": "guest_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "comments",
+        "name": "guest_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "folders",
+        "name": "public_permission",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "guest_identities",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "guest_identities",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "guest_identities",
+        "name": "created_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "guest_identities",
+        "name": "last_seen_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pages",
+        "name": "public_permission",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "uploads",
+        "name": "uploaded_by_guest_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "comment_replies",
+        "name": "comment_replies_guest_id_guest_identities_id_fkey",
+        "nameExplicit": false,
+        "columns": ["guest_id"],
+        "schemaTo": "public",
+        "tableTo": "guest_identities",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "comments",
+        "name": "comments_guest_id_guest_identities_id_fkey",
+        "nameExplicit": false,
+        "columns": ["guest_id"],
+        "schemaTo": "public",
+        "tableTo": "guest_identities",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "uploads",
+        "name": "uploads_uploaded_by_guest_id_guest_identities_id_fkey",
+        "nameExplicit": false,
+        "columns": ["uploaded_by_guest_id"],
+        "schemaTo": "public",
+        "tableTo": "guest_identities",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "guest_identities",
+        "name": "guest_identities_pkey",
+        "columns": ["id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "folder_public_access_visits",
+        "name": "folder_public_access_visits_folder_user_unique",
+        "nameExplicit": true,
+        "columns": ["folder_id", "user_id"],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "page_public_access_visits",
+        "name": "page_public_access_visits_page_user_unique",
+        "nameExplicit": true,
+        "columns": ["page_id", "user_id"],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "comment_replies",
+        "name": "comment_replies_author_check",
+        "value": "num_nonnulls(\"user_id\", \"guest_id\") = 1",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "comments",
+        "name": "comments_author_check",
+        "value": "num_nonnulls(\"user_id\", \"guest_id\") = 1",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "folders",
+        "name": "folders_public_permission_check",
+        "value": "\"public_permission\" is null or \"public_permission\" in ('view', 'edit')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pages",
+        "name": "pages_public_permission_check",
+        "value": "\"public_permission\" is null or \"public_permission\" in ('view', 'edit')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "uploads",
+        "name": "uploads_uploader_check",
+        "value": "num_nonnulls(\"uploaded_by\", \"uploaded_by_guest_id\") = 1",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"folders\",\"is_public\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"folders\",\"public_token\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"page_public_access_visits\",\"source\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"page_public_access_visits\",\"token\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"page_public_access_visits\",\"permission\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"pages\",\"is_public\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"pages\",\"public_token\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"shares\",\"recipient_email\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"shares\",\"token\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"shares\",\"expires_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"folder_public_access_visits\",\"source\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"folder_public_access_visits\",\"token\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"folder_public_access_visits\",\"permission\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"page_access_events_token_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"shares_token_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"shares_expires_at_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"folder_access_events_token_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"shares_link_unique\"]"
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"page_public_access_visits\",\"page_access_events_page_id_user_id_source_token_unique\"]"
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"pages\",\"pages_public_token_key\"]"
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"shares\",\"shares_token_key\"]"
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"folder_public_access_visits\",\"folder_access_events_folder_id_user_id_source_token_unique\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"shares\",\"shares_public_link_permission_check\"]"
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"shares\",\"recipient_user_id\"]",
+      "set": {
+        "notNull": true
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"uploads\",\"uploaded_by\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "indexes\u0000[\"public\",\"page_public_access_visits_user_idx\"]",
+      "set": {
+        "columns": [
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "indexes\u0000[\"public\",\"folder_public_access_visits_user_idx\"]",
+      "set": {
+        "columns": [
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ]
+      }
+    }
   ]
 }

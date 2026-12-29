@@ -577,10 +577,7 @@ describe('Page permission presentation', () => {
   });
 
   it('does not reopen sharing after navigation unmounts the page controls', async () => {
-    let resolveNextPage: (response: Response) => void;
-    const nextPage = new Promise<Response>((resolve) => {
-      resolveNextPage = resolve;
-    });
+    const { promise: nextPage, resolve: resolveNextPage } = Promise.withResolvers<Response>();
     const pageFetch = mockPageFetch('edit');
     vi.stubGlobal(
       'fetch',
@@ -647,129 +644,124 @@ describe('Page permission presentation', () => {
       leave: 'page',
       returnToPage: true,
     },
-  ] as const)('does not redirect after $scenario', async ({
-    withShareableRoute,
-    leave,
-    returnToPage,
-  }) => {
-    mocks.currentUserId = 'owner-1';
-    let resolveDeletion: (response: Response) => void;
-    const deletion = new Promise<Response>((resolve) => {
-      resolveDeletion = resolve;
-    });
-    const pageFetch = mockPageFetch('edit');
-    const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
-      const url = String(input);
-      if (url === `/api/pages/${PAGE_ID}` && init?.method === 'DELETE') return deletion;
-      if (url === `/api/pages/${WIKI_TARGET_ID}`) {
-        return Promise.resolve(
-          new Response(
-            JSON.stringify({ ...pageResponse('edit'), id: WIKI_TARGET_ID, title: 'Next Page' }),
-          ),
-        );
-      }
-      if (url === `/api/pages/${WIKI_TARGET_ID}/access`) {
-        return Promise.resolve(new Response('{}'));
-      }
-      return pageFetch(input);
-    });
-    vi.stubGlobal('fetch', fetchMock);
+  ] as const)(
+    'does not redirect after $scenario',
+    async ({ withShareableRoute, leave, returnToPage }) => {
+      mocks.currentUserId = 'owner-1';
+      const { promise: deletion, resolve: resolveDeletion } = Promise.withResolvers<Response>();
+      const pageFetch = mockPageFetch('edit');
+      const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+        const url = String(input);
+        if (url === `/api/pages/${PAGE_ID}` && init?.method === 'DELETE') return deletion;
+        if (url === `/api/pages/${WIKI_TARGET_ID}`) {
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({ ...pageResponse('edit'), id: WIKI_TARGET_ID, title: 'Next Page' }),
+            ),
+          );
+        }
+        if (url === `/api/pages/${WIKI_TARGET_ID}/access`) {
+          return Promise.resolve(new Response('{}'));
+        }
+        return pageFetch(input);
+      });
+      vi.stubGlobal('fetch', fetchMock);
 
-    const { queryClient, router } = renderPage({
-      withShareableRoute,
-      initialEntries: ['/settings', `/test-page-${PAGE_ID}`],
-    });
-    await screen.findByTestId('page-body');
-    await userEvent.click(screen.getByRole('button', { name: 'Page actions' }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: 'Move to Trash' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Move to Trash' }));
-    await waitFor(() =>
-      expect(fetchMock).toHaveBeenCalledWith(
-        `/api/pages/${PAGE_ID}`,
-        expect.objectContaining({ method: 'DELETE' }),
-      ),
-    );
-
-    await act(async () => {
-      if (leave === 'back') {
-        await router.navigate(-1);
-      } else {
-        await router.navigate(leave === 'page' ? `/next-page-${WIKI_TARGET_ID}` : '/settings');
-      }
-    });
-    if (leave === 'page') {
+      const { queryClient, router } = renderPage({
+        withShareableRoute,
+        initialEntries: ['/settings', `/test-page-${PAGE_ID}`],
+      });
       await screen.findByTestId('page-body');
-    } else {
-      expect(screen.queryByTestId('page-body')).not.toBeInTheDocument();
-    }
-    if (returnToPage) {
+      await userEvent.click(screen.getByRole('button', { name: 'Page actions' }));
+      await userEvent.click(await screen.findByRole('menuitem', { name: 'Move to Trash' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Move to Trash' }));
+      await waitFor(() =>
+        expect(fetchMock).toHaveBeenCalledWith(
+          `/api/pages/${PAGE_ID}`,
+          expect.objectContaining({ method: 'DELETE' }),
+        ),
+      );
+
+      await act(async () => {
+        if (leave === 'back') {
+          await router.navigate(-1);
+        } else {
+          await router.navigate(leave === 'page' ? `/next-page-${WIKI_TARGET_ID}` : '/settings');
+        }
+      });
+      if (leave === 'page') {
+        await screen.findByTestId('page-body');
+      } else {
+        expect(screen.queryByTestId('page-body')).not.toBeInTheDocument();
+      }
+      if (returnToPage) {
+        await act(async () => {
+          await router.navigate(-1);
+        });
+        await screen.findByTestId('page-body');
+      }
+      const destination = returnToPage
+        ? `/test-page-${PAGE_ID}`
+        : leave === 'page'
+          ? `/next-page-${WIKI_TARGET_ID}`
+          : '/settings';
+      expect(screen.getByTestId('location')).toHaveTextContent(destination);
+
+      await act(async () => {
+        resolveDeletion(new Response(JSON.stringify({ deleted: true })));
+        await deletion;
+      });
+      await waitFor(() => expect(queryClient.isMutating()).toBe(0));
+      expect(screen.getByTestId('location').textContent).toBe(destination);
+    },
+  );
+
+  it.each([null, PARENT_FOLDER_ID])(
+    'replaces the removed page in history with its exit destination (parent: %s)',
+    async (parentId) => {
+      mocks.currentUserId = 'owner-1';
+      const pageFetch = mockPageFetch('edit');
+      const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+        if (String(input) === `/api/pages/${PAGE_ID}`) {
+          return Promise.resolve(
+            new Response(
+              JSON.stringify(
+                init?.method === 'DELETE'
+                  ? { deleted: true }
+                  : { ...pageResponse('edit'), parentId },
+              ),
+            ),
+          );
+        }
+        return pageFetch(input);
+      });
+      vi.stubGlobal('fetch', fetchMock);
+
+      const { router } = renderPage({
+        withShareableRoute: true,
+        initialEntries: ['/settings', `/test-page-${PAGE_ID}`],
+      });
+      await screen.findByTestId('page-body');
+      await userEvent.click(screen.getByRole('button', { name: 'Page actions' }));
+      await userEvent.click(await screen.findByRole('menuitem', { name: 'Move to Trash' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Move to Trash' }));
+
+      await waitFor(() =>
+        expect(screen.getByTestId('location').textContent).toBe(
+          parentId ? `/folder/folder-${parentId}` : '/',
+        ),
+      );
+
       await act(async () => {
         await router.navigate(-1);
       });
-      await screen.findByTestId('page-body');
-    }
-    const destination = returnToPage
-      ? `/test-page-${PAGE_ID}`
-      : leave === 'page'
-        ? `/next-page-${WIKI_TARGET_ID}`
-        : '/settings';
-    expect(screen.getByTestId('location')).toHaveTextContent(destination);
-
-    await act(async () => {
-      resolveDeletion(new Response(JSON.stringify({ deleted: true })));
-      await deletion;
-    });
-    await waitFor(() => expect(queryClient.isMutating()).toBe(0));
-    expect(screen.getByTestId('location').textContent).toBe(destination);
-  });
-
-  it.each([
-    null,
-    PARENT_FOLDER_ID,
-  ])('replaces the removed page in history with its exit destination (parent: %s)', async (parentId) => {
-    mocks.currentUserId = 'owner-1';
-    const pageFetch = mockPageFetch('edit');
-    const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
-      if (String(input) === `/api/pages/${PAGE_ID}`) {
-        return Promise.resolve(
-          new Response(
-            JSON.stringify(
-              init?.method === 'DELETE' ? { deleted: true } : { ...pageResponse('edit'), parentId },
-            ),
-          ),
-        );
-      }
-      return pageFetch(input);
-    });
-    vi.stubGlobal('fetch', fetchMock);
-
-    const { router } = renderPage({
-      withShareableRoute: true,
-      initialEntries: ['/settings', `/test-page-${PAGE_ID}`],
-    });
-    await screen.findByTestId('page-body');
-    await userEvent.click(screen.getByRole('button', { name: 'Page actions' }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: 'Move to Trash' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Move to Trash' }));
-
-    await waitFor(() =>
-      expect(screen.getByTestId('location').textContent).toBe(
-        parentId ? `/folder/folder-${parentId}` : '/',
-      ),
-    );
-
-    await act(async () => {
-      await router.navigate(-1);
-    });
-    expect(screen.getByTestId('location').textContent).toBe('/settings');
-  });
+      expect(screen.getByTestId('location').textContent).toBe('/settings');
+    },
+  );
 
   it('does not redirect when the identity retires before removal finishes', async () => {
     mocks.currentUserId = 'owner-1';
-    let resolveDeletion: (response: Response) => void;
-    const deletion = new Promise<Response>((resolve) => {
-      resolveDeletion = resolve;
-    });
+    const { promise: deletion, resolve: resolveDeletion } = Promise.withResolvers<Response>();
     const pageFetch = mockPageFetch('edit');
     vi.stubGlobal(
       'fetch',

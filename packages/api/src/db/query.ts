@@ -4,7 +4,7 @@ import type { QueryResult, QueryResultRow } from 'pg';
 import { db } from './connection';
 
 export type QueryExecutor = {
-  execute: (query: SQL) => Promise<QueryResult<QueryResultRow>>;
+  execute: (query: SQL) => Promise<QueryResult | QueryResult[]>;
 };
 
 export async function query<T extends QueryResultRow = QueryResultRow>(
@@ -19,6 +19,7 @@ export async function executeQuery<T extends QueryResultRow = QueryResultRow>(
 ): Promise<QueryResult<T>> {
   try {
     const result = await executor.execute(statement);
+    if (Array.isArray(result)) throw new Error('Expected a single SQL statement');
     return result as QueryResult<T>;
   } catch (error) {
     if (error instanceof Error && 'cause' in error && error.cause instanceof Error) {

@@ -12,19 +12,15 @@ export function createDocumentContentLock(): DocumentContentLock {
   const tails = new Map<string, Promise<void>>();
 
   const run = async <T>(documentName: string, task: () => Promise<T>): Promise<T> => {
-    const previous = tails.get(documentName) ?? Promise.resolve();
-    let release: (() => void) | undefined;
-    const current = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    const tail = previous.then(() => current);
+    const previous = tails.get(documentName);
+    const { promise: tail, resolve: release } = Promise.withResolvers<void>();
     tails.set(documentName, tail);
 
     await previous;
     try {
       return await task();
     } finally {
-      release?.();
+      release();
       if (tails.get(documentName) === tail) tails.delete(documentName);
     }
   };

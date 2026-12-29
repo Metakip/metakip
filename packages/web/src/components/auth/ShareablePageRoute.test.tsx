@@ -90,10 +90,7 @@ function LoginProbe() {
 
 describe('ShareablePageRoute', () => {
   it('keeps the application shell mounted when entity loading completes', async () => {
-    let resolveFetch: ((response: Response) => void) | undefined;
-    const entityResponse = new Promise<Response>((resolve) => {
-      resolveFetch = resolve;
-    });
+    const { promise: entityResponse, resolve: resolveFetch } = Promise.withResolvers<Response>();
     vi.stubGlobal(
       'fetch',
       vi.fn(() => entityResponse),
@@ -123,7 +120,7 @@ describe('ShareablePageRoute', () => {
     expect(screen.queryByTestId('can-edit')).not.toBeInTheDocument();
 
     await act(async () => {
-      resolveFetch?.(
+      resolveFetch(
         new Response(JSON.stringify(folderEntity('edit')), {
           status: 200,
           headers: { 'Content-Type': 'application/json' },

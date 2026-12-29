@@ -36,6 +36,22 @@ The migration validates the database and replacement Caddy configuration before 
 
 For a custom-domain deployment, the migration preserves the installed Caddy configuration and changes only references from `/var/www/markdawn` to `/var/www/metakip`. It validates the staged result before moving the installation. A customized configuration paired with the official hosted domains is not changed automatically; the migration stops before changing live settings so the hosted-domain cutover can be reviewed manually.
 
+### Check Account Identities Before Upgrading
+
+Before applying `20261229090900_restore_provider_account_identity`, run this read-only check against the existing database:
+
+```bash
+podman exec metakip-postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "
+  SELECT provider_id, account_id, count(*)
+  FROM accounts
+  GROUP BY provider_id, account_id
+  HAVING count(*) > 1;"'
+```
+
+Continue only if the query succeeds and returns no rows. Otherwise, stop and back up the database. Review the conflicting records’ issuers and user IDs against the provider’s records to establish ownership before correcting the data. Do not automatically merge users or delete accounts. Repeat the check before deploying. The migration preserves existing issuers and rejects duplicate provider/account pairs.
+
+### Run the Update
+
 After the first deployment, fetch and run the deployment script from the target revision:
 
 ```bash

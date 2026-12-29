@@ -1,9 +1,7 @@
 import { MAX_FOLDER_NAME_LENGTH, MAX_PAGE_TITLE_LENGTH } from '@metakip/shared';
-import { sql } from 'drizzle-orm';
 import { Client } from 'pg';
 import { describe, expect, it } from 'vitest';
-import { db } from '../db/connection';
-import { executeQuery } from '../db/query';
+import { queueWorkspaceRequests } from '../db/testLocks';
 import { testQuery as query } from '../db/testQuery';
 import {
   createTestApp,
@@ -13,7 +11,6 @@ import {
   createTestUser,
   createTestWorkspaceMember,
 } from '../test-utils';
-import { lockWorkspaceAccessMutation } from '../utils/share-access';
 import { serializeTimestamp } from './folders';
 
 describe('serializeTimestamp', () => {
@@ -33,20 +30,6 @@ async function readWorkspaceAccessVersion(workspaceOwnerId: string): Promise<str
     [workspaceOwnerId],
   );
   return result.rows[0]?.version ?? '0';
-}
-
-async function waitForBlockedRequests(blockerPid: number, minimumCount: number): Promise<void> {
-  for (let attempt = 0; attempt < 100; attempt += 1) {
-    const result = await query<{ count: string }>(
-      `select count(*)::text as count
-       from pg_stat_activity
-       where $1 = any(pg_blocking_pids(pid))`,
-      [blockerPid],
-    );
-    if (Number(result.rows[0]?.count ?? 0) >= minimumCount) return;
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  }
-  throw new Error(`Timed out waiting for ${minimumCount} blocked trash requests`);
 }
 
 const PRIVATE_FOLDER_DETAIL_FIELDS = [
@@ -391,56 +374,22 @@ describe('folders API', () => {
       const shareId = share.rows[0]?.id;
       if (!shareId) throw new Error('Failed to create test share');
 
-      let releaseBlocker = (): void => undefined;
-      const blockerRelease = new Promise<void>((resolve) => {
-        releaseBlocker = resolve;
-      });
-      let signalBlockerReady = (_pid: number): void => undefined;
-      const blockerReady = new Promise<number>((resolve) => {
-        signalBlockerReady = resolve;
-      });
-      const blocker = db.transaction(async (tx) => {
-        await lockWorkspaceAccessMutation(tx, owner.id);
-        const pidResult = await executeQuery<{ pid: number }>(
-          tx,
-          sql.raw('select pg_backend_pid() as pid'),
-        );
-        const pid = pidResult.rows[0]?.pid;
-        if (pid === undefined) throw new Error('Failed to resolve blocker PID');
-        signalBlockerReady(pid);
-        await blockerRelease;
-      });
-      const blockerPid = await blockerReady;
-      const revokePromise = Promise.resolve(
-        app.request(`/api/shares/grants/${shareId}`, {
-          method: 'DELETE',
-          headers: { Cookie: ownerSession.Cookie },
-        }),
-      );
-      let readPromise: Promise<Response> | null = null;
-
-      try {
-        await waitForBlockedRequests(blockerPid, 1);
-        const queuedRead = Promise.resolve(
+      const [revokeResponse, readResponse] = await queueWorkspaceRequests(
+        owner.id,
+        () =>
+          app.request(`/api/shares/grants/${shareId}`, {
+            method: 'DELETE',
+            headers: { Cookie: ownerSession.Cookie },
+          }),
+        () =>
           app.request(`/api/folders/${folder.id}`, {
             headers: { Cookie: viewerSession.Cookie },
           }),
-        );
-        readPromise = queuedRead;
-        await waitForBlockedRequests(blockerPid, 2);
-        releaseBlocker();
-
-        const revokeResponse = await revokePromise;
-        const readResponse = await queuedRead;
-        expect(revokeResponse.status).toBe(200);
-        // Authenticated callers receive an explicit forbidden response once
-        // their account grant disappears.
-        expect(readResponse.status).toBe(403);
-      } finally {
-        releaseBlocker();
-        await blocker;
-        await Promise.allSettled([revokePromise, ...(readPromise ? [readPromise] : [])]);
-      }
+      );
+      expect(revokeResponse.status).toBe(200);
+      // Authenticated callers receive an explicit forbidden response once
+      // their account grant disappears.
+      expect(readResponse.status).toBe(403);
     });
 
     it('returns 404 for non-existent folder', async () => {
@@ -1574,58 +1523,19 @@ describe('folders API', () => {
       });
       expect(trashRes.status).toBe(200);
 
-      let releaseBlocker = (): void => undefined;
-      let reportBlockerPid = (_pid: number): void => undefined;
-      const blockerReleased = new Promise<void>((resolve) => {
-        releaseBlocker = resolve;
-      });
-      const blockerReady = new Promise<number>((resolve) => {
-        reportBlockerPid = resolve;
-      });
-      const blocker = db.transaction(async (tx) => {
-        await lockWorkspaceAccessMutation(tx, owner.id);
-        const pidResult = await executeQuery<{ pid: number }>(
-          tx,
-          sql.raw('select pg_backend_pid() as pid'),
-        );
-        const pid = pidResult.rows[0]?.pid;
-        if (!pid) throw new Error('Failed to resolve trash lock blocker PID');
-        reportBlockerPid(pid);
-        await blockerReleased;
-      });
-
-      const blockerPid = await blockerReady;
-      const restorePromise = Promise.resolve(
-        app.request(`/api/folders/${child.id}/restore`, {
-          method: 'PATCH',
-          headers: { Cookie: session.Cookie },
-        }),
-      );
-      let purgePromise: Promise<Response> | null = null;
-      let orchestrationError: unknown = null;
-      try {
-        await waitForBlockedRequests(blockerPid, 1);
-        purgePromise = Promise.resolve(
+      const [restoreRes, purgeRes] = await queueWorkspaceRequests(
+        owner.id,
+        () =>
+          app.request(`/api/folders/${child.id}/restore`, {
+            method: 'PATCH',
+            headers: { Cookie: session.Cookie },
+          }),
+        () =>
           app.request(`/api/folders/${root.id}/permanent`, {
             method: 'DELETE',
             headers: { Cookie: session.Cookie },
           }),
-        );
-        await waitForBlockedRequests(blockerPid, 2);
-      } catch (error) {
-        orchestrationError = error;
-      } finally {
-        releaseBlocker();
-        await blocker;
-      }
-      if (orchestrationError) {
-        await restorePromise;
-        if (purgePromise) await purgePromise;
-        throw orchestrationError;
-      }
-      if (!purgePromise) throw new Error('Purge request was not started');
-
-      const [restoreRes, purgeRes] = await Promise.all([restorePromise, purgePromise]);
+      );
       expect(restoreRes.status).toBe(200);
       expect(purgeRes.status).toBe(200);
 
