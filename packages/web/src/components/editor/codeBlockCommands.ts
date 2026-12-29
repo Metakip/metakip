@@ -7,7 +7,7 @@ import {
   codePrefixLength,
 } from '../../editor/codemirror/codeBlocks';
 
-export function selectedCodeBlock(state: EditorState): ReturnType<typeof codeBlockRange> | null {
+export function selectedCodeBlock(state: EditorState): CodeBlockRange | null {
   const selection = state.selection.main;
   for (const side of [1, -1] as const) {
     let node = syntaxTree(state).resolveInner(selection.from, side);
@@ -22,8 +22,8 @@ export function selectedCodeBlock(state: EditorState): ReturnType<typeof codeBlo
   return null;
 }
 
-/** Leave a fenced code block after the user creates an empty final line. */
-export function exitCodeBlockOnEmptyFinalLine(view: EditorView): boolean {
+/** Mod-Enter exits immediately. Plain Enter only exits on a blank final line. */
+export function exitCodeBlock(view: EditorView, explicit = false): boolean {
   const { state } = view;
   const selection = state.selection.main;
   if (state.readOnly || !selection.empty) return false;
@@ -33,18 +33,12 @@ export function exitCodeBlockOnEmptyFinalLine(view: EditorView): boolean {
 
   const line = state.doc.lineAt(selection.head);
   const closingLine = state.doc.lineAt(block.closing.from);
-  if (
-    line.number + 1 !== closingLine.number ||
-    selection.head !== line.to ||
-    line.text.trim() !== ''
-  ) {
-    return false;
-  }
+  const removeBlankLine =
+    line.number + 1 === closingLine.number && selection.head === line.to && line.text.trim() === '';
+  if (!explicit && !removeBlankLine) return false;
 
   const changes = state.changes([
-    // Remove the empty final code line and the newline before the closing fence.
-    { from: line.from, to: closingLine.from },
-    // Put the caret on a new paragraph after the closing fence.
+    ...(removeBlankLine ? [{ from: line.from, to: closingLine.from }] : []),
     { from: closingLine.to, insert: state.lineBreak },
   ]);
   view.dispatch({

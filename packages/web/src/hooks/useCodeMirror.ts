@@ -16,7 +16,7 @@ import { yCollab, yUndoManagerKeymap } from 'y-codemirror.next';
 import * as Y from 'yjs';
 import {
   deleteEmptyCodeFence,
-  exitCodeBlockOnEmptyFinalLine,
+  exitCodeBlock,
   handleCodeFenceInput,
   insertCodeBlockTab,
   pasteCodeBlockText,
@@ -460,7 +460,8 @@ export function useCodeMirror({
         Prec.highest(
           keymap.of([
             ...yUndoManagerKeymap,
-            { key: 'Enter', run: exitCodeBlockOnEmptyFinalLine },
+            { key: 'Enter', run: exitCodeBlock },
+            { key: 'Mod-Enter', run: (view) => exitCodeBlock(view, true) },
             { key: 'Backspace', run: deleteEmptyCodeFence },
             { key: 'Tab', run: (view) => moveToAdjacentTableCell(view, 1) },
             { key: 'Tab', run: insertCodeBlockTab },
