@@ -29,6 +29,7 @@ function decorationsFor(
   doc: { toString(): string },
   anchors: readonly CommentAnchor[],
 ): DecorationSet {
+  if (!anchors.length) return Decoration.none;
   const markdown = doc.toString();
   const ranges: ReturnType<Decoration['range']>[] = [];
   for (const anchor of anchors) {
