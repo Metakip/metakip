@@ -31,9 +31,12 @@ describe('canMoveEntity', () => {
     ['view', true, false],
     [null, true, false],
     [undefined, true, false],
-  ] as const)('requires item and source administration (%s, %s)', (permission, sourceIsAdmin, expected) => {
-    expect(canMoveEntity(permission, sourceIsAdmin)).toBe(expected);
-  });
+  ] as const)(
+    'requires item and source administration (%s, %s)',
+    (permission, sourceIsAdmin, expected) => {
+      expect(canMoveEntity(permission, sourceIsAdmin)).toBe(expected);
+    },
+  );
 });
 
 describe('canRenameEntity', () => {
@@ -246,105 +249,100 @@ describe('useEntityDeletion', () => {
     expect(onSuccess).toHaveBeenCalledOnce();
   });
 
-  it.each([
-    'trash',
-    'remove',
-  ] as const)('keeps cache updates and feedback but skips screen callbacks after unmounting (%s)', async (action) => {
-    queryClient.setQueryData(['pageTree'], [createMockPageTreeNode({ id: 'page-1' })]);
-    let finishRequest: ((response: Response) => void) | undefined;
-    fetchMock.mockReturnValue(
-      new Promise<Response>((resolve) => {
-        finishRequest = resolve;
-      }),
-    );
-    const onSuccess = vi.fn();
-    const { result, unmount } = renderHook(
-      () => useEntityDeletion({ entityType: 'page', currentUserId: 'admin-1', onSuccess }),
-      { wrapper: createWrapper(queryClient) },
-    );
-    const entity = {
-      id: 'page-1',
-      type: 'page' as const,
-      title: 'Shared page',
-      ownerId: 'owner-1',
-      userPermission: 'admin' as const,
-      shareSource: 'direct' as const,
-    };
-    let removal: Promise<unknown> | undefined;
-    act(() => {
-      removal =
-        action === 'trash'
-          ? result.current.moveToTrash(entity)
-          : result.current.removeFromView(entity);
-    });
-    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
-    unmount();
-
-    await act(async () => {
-      finishRequest?.(
-        new Response(JSON.stringify(action === 'trash' ? { deleted: true } : { ok: true })),
+  it.each(['trash', 'remove'] as const)(
+    'keeps cache updates and feedback but skips screen callbacks after unmounting (%s)',
+    async (action) => {
+      queryClient.setQueryData(['pageTree'], [createMockPageTreeNode({ id: 'page-1' })]);
+      const request = Promise.withResolvers<Response>();
+      fetchMock.mockReturnValue(request.promise);
+      const onSuccess = vi.fn();
+      const { result, unmount } = renderHook(
+        () => useEntityDeletion({ entityType: 'page', currentUserId: 'admin-1', onSuccess }),
+        { wrapper: createWrapper(queryClient) },
       );
-      await removal;
-    });
+      const entity = {
+        id: 'page-1',
+        type: 'page' as const,
+        title: 'Shared page',
+        ownerId: 'owner-1',
+        userPermission: 'admin' as const,
+        shareSource: 'direct' as const,
+      };
+      let removal: Promise<unknown> | undefined;
+      act(() => {
+        removal =
+          action === 'trash'
+            ? result.current.moveToTrash(entity)
+            : result.current.removeFromView(entity);
+      });
+      await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
+      unmount();
 
-    expect(onSuccess).not.toHaveBeenCalled();
-    expect(queryClient.getQueryData(['pageTree'])).toEqual([]);
-    expect(toastMocks.showSuccessToast).toHaveBeenCalledOnce();
-  });
+      await act(async () => {
+        request.resolve(
+          new Response(JSON.stringify(action === 'trash' ? { deleted: true } : { ok: true })),
+        );
+        await removal;
+      });
+
+      expect(onSuccess).not.toHaveBeenCalled();
+      expect(queryClient.getQueryData(['pageTree'])).toEqual([]);
+      expect(toastMocks.showSuccessToast).toHaveBeenCalledOnce();
+    },
+  );
 
   it.each([
     ['trash', false],
     ['trash', true],
     ['remove', false],
     ['remove', true],
-  ] as const)('uses the latest callback for a still-mounted %s action (active: %s)', async (action, active) => {
-    let finishRequest: ((response: Response) => void) | undefined;
-    fetchMock.mockReturnValue(
-      new Promise<Response>((resolve) => {
-        finishRequest = resolve;
-      }),
-    );
-    const initialCallback = vi.fn();
-    const latestCallback = vi.fn();
-    const initialProps: { onSuccess: (() => void) | undefined } = {
-      onSuccess: initialCallback,
-    };
-    const { result, rerender } = renderHook(
-      ({ onSuccess }: { onSuccess: (() => void) | undefined }) =>
-        useEntityDeletion({ entityType: 'page', currentUserId: 'admin-1', onSuccess }),
-      {
-        initialProps,
-        wrapper: createWrapper(queryClient),
-      },
-    );
-    const entity = {
-      id: 'page-1',
-      type: 'page' as const,
-      title: 'Shared page',
-      ownerId: 'owner-1',
-      userPermission: 'admin' as const,
-      shareSource: 'direct' as const,
-    };
-    let removal: Promise<unknown> | undefined;
-    act(() => {
-      removal =
-        action === 'trash'
-          ? result.current.moveToTrash(entity)
-          : result.current.removeFromView(entity);
-    });
-    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
-    rerender({ onSuccess: active ? latestCallback : undefined });
-
-    await act(async () => {
-      finishRequest?.(
-        new Response(JSON.stringify(action === 'trash' ? { deleted: true } : { ok: true })),
+  ] as const)(
+    'uses the latest callback for a still-mounted %s action (active: %s)',
+    async (action, active) => {
+      const request = Promise.withResolvers<Response>();
+      fetchMock.mockReturnValue(request.promise);
+      const initialCallback = vi.fn();
+      const latestCallback = vi.fn();
+      const initialProps: { onSuccess: (() => void) | undefined } = {
+        onSuccess: initialCallback,
+      };
+      const { result, rerender } = renderHook(
+        ({ onSuccess }: { onSuccess: (() => void) | undefined }) =>
+          useEntityDeletion({ entityType: 'page', currentUserId: 'admin-1', onSuccess }),
+        {
+          initialProps,
+          wrapper: createWrapper(queryClient),
+        },
       );
-      await removal;
-    });
+      const entity = {
+        id: 'page-1',
+        type: 'page' as const,
+        title: 'Shared page',
+        ownerId: 'owner-1',
+        userPermission: 'admin' as const,
+        shareSource: 'direct' as const,
+      };
+      let removal: Promise<unknown> | undefined;
+      act(() => {
+        removal =
+          action === 'trash'
+            ? result.current.moveToTrash(entity)
+            : result.current.removeFromView(entity);
+      });
+      await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
+      rerender({ onSuccess: active ? latestCallback : undefined });
 
-    expect(initialCallback).not.toHaveBeenCalled();
-    expect(latestCallback).toHaveBeenCalledTimes(active ? 1 : 0);
-  });
+      await act(async () => {
+        request.resolve(
+          new Response(JSON.stringify(action === 'trash' ? { deleted: true } : { ok: true })),
+        );
+        await removal;
+      });
+
+      expect(initialCallback).not.toHaveBeenCalled();
+      expect(latestCallback).toHaveBeenCalledTimes(active ? 1 : 0);
+    },
+  );
 
   it('removes a confirmed folder subtree and its pages from navigation caches', async () => {
     const childFolder = createMockFolderTreeNode({ id: 'folder-child', parentId: 'folder-1' });

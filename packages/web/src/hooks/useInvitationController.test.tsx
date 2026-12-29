@@ -84,10 +84,9 @@ describe('useInvitationController', () => {
 
   it('does not accept while a decline decision is pending', async () => {
     mocks.useAuth.mockReturnValue({ data: { user: { id: 'invitee' } }, isPending: false });
-    let finishDecline: ((result: { ok: true }) => void) | undefined;
-    const pendingDecline = new Promise<{ ok: true }>((resolve) => {
-      finishDecline = resolve;
-    });
+    const { promise: pendingDecline, resolve: finishDecline } = Promise.withResolvers<{
+      ok: true;
+    }>();
     mocks.apiFetch.mockResolvedValueOnce(claim).mockReturnValueOnce(pendingDecline);
     const { result } = renderHook(() => useInvitationController(), { wrapper });
 
@@ -99,7 +98,7 @@ describe('useInvitationController', () => {
     act(() => void result.current.accept());
 
     expect(mocks.apiFetch).toHaveBeenCalledTimes(2);
-    await act(async () => finishDecline?.({ ok: true }));
+    await act(async () => finishDecline({ ok: true }));
   });
 
   it('allows a failed invitation decision to be retried', async () => {
@@ -160,52 +159,52 @@ describe('useInvitationController', () => {
     expect(mocks.apiFetch).toHaveBeenCalledTimes(3);
   });
 
-  it.each([
-    'accept',
-    'decline',
-  ] as const)('uses refreshed revoked claims after a temporary %s failure', async (action) => {
-    mocks.useAuth.mockReturnValue({ data: { user: { id: 'invitee' } }, isPending: false });
-    mocks.apiFetch
-      .mockResolvedValueOnce(claim)
-      .mockRejectedValueOnce(new Error('Temporary network failure'))
-      .mockResolvedValueOnce({ ...claim, status: 'revoked' });
-    const { result } = renderHook(() => useInvitationController(), { wrapper });
-    await waitFor(() => expect(result.current.phase.kind).toBe('awaiting-decision'));
-    await act(() => result.current[action]());
-    expect(result.current.phase.kind).toBe('decision-error');
+  it.each(['accept', 'decline'] as const)(
+    'uses refreshed revoked claims after a temporary %s failure',
+    async (action) => {
+      mocks.useAuth.mockReturnValue({ data: { user: { id: 'invitee' } }, isPending: false });
+      mocks.apiFetch
+        .mockResolvedValueOnce(claim)
+        .mockRejectedValueOnce(new Error('Temporary network failure'))
+        .mockResolvedValueOnce({ ...claim, status: 'revoked' });
+      const { result } = renderHook(() => useInvitationController(), { wrapper });
+      await waitFor(() => expect(result.current.phase.kind).toBe('awaiting-decision'));
+      await act(() => result.current[action]());
+      expect(result.current.phase.kind).toBe('decision-error');
 
-    await act(() =>
-      queryClient.refetchQueries({ queryKey: ['invitation-claim', 'invitation-token'] }),
-    );
-    await waitFor(() =>
-      expect(result.current.phase).toMatchObject({
-        kind: 'terminal',
-        claim: { status: 'revoked' },
-      }),
-    );
-    await act(() => result.current.accept());
-    expect(mocks.apiFetch).toHaveBeenCalledTimes(3);
-  });
+      await act(() =>
+        queryClient.refetchQueries({ queryKey: ['invitation-claim', 'invitation-token'] }),
+      );
+      await waitFor(() =>
+        expect(result.current.phase).toMatchObject({
+          kind: 'terminal',
+          claim: { status: 'revoked' },
+        }),
+      );
+      await act(() => result.current.accept());
+      expect(mocks.apiFetch).toHaveBeenCalledTimes(3);
+    },
+  );
 
-  it.each([
-    'accepted',
-    'superseded',
-  ] as const)('replaces a stale decision error when refreshed access is %s', async (status) => {
-    mocks.useAuth.mockReturnValue({ data: { user: { id: 'invitee' } }, isPending: false });
-    mocks.apiFetch
-      .mockResolvedValueOnce(claim)
-      .mockRejectedValueOnce(new Error('Temporary network failure'))
-      .mockResolvedValueOnce({ ...claim, status });
-    const { result } = renderHook(() => useInvitationController(), { wrapper });
-    await waitFor(() => expect(result.current.phase.kind).toBe('awaiting-decision'));
-    await act(() => result.current.accept());
-    await act(() =>
-      queryClient.refetchQueries({ queryKey: ['invitation-claim', 'invitation-token'] }),
-    );
-    await waitFor(() =>
-      expect(result.current.phase).toMatchObject({ kind: 'terminal', claim: { status } }),
-    );
-  });
+  it.each(['accepted', 'superseded'] as const)(
+    'replaces a stale decision error when refreshed access is %s',
+    async (status) => {
+      mocks.useAuth.mockReturnValue({ data: { user: { id: 'invitee' } }, isPending: false });
+      mocks.apiFetch
+        .mockResolvedValueOnce(claim)
+        .mockRejectedValueOnce(new Error('Temporary network failure'))
+        .mockResolvedValueOnce({ ...claim, status });
+      const { result } = renderHook(() => useInvitationController(), { wrapper });
+      await waitFor(() => expect(result.current.phase.kind).toBe('awaiting-decision'));
+      await act(() => result.current.accept());
+      await act(() =>
+        queryClient.refetchQueries({ queryKey: ['invitation-claim', 'invitation-token'] }),
+      );
+      await waitFor(() =>
+        expect(result.current.phase).toMatchObject({ kind: 'terminal', claim: { status } }),
+      );
+    },
+  );
 
   it('uses refreshed invitation details while retaining a recoverable action error', async () => {
     mocks.useAuth.mockReturnValue({ data: { user: { id: 'invitee' } }, isPending: false });

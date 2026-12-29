@@ -137,10 +137,7 @@ describe('V1Client idempotency', () => {
 
   it('starts page and folder Trash requests before awaiting either response', async () => {
     const started: string[] = [];
-    let resolvePages: (response: Response) => void = () => undefined;
-    const pageResponse = new Promise<Response>((resolve) => {
-      resolvePages = resolve;
-    });
+    const { promise: pageResponse, resolve: resolvePages } = Promise.withResolvers<Response>();
     const fetcher = vi.fn<typeof fetch>(async (input) => {
       const pathname = new URL(input.toString()).pathname;
       started.push(pathname);
@@ -226,20 +223,20 @@ describe('V1Client idempotency', () => {
     });
   });
 
-  it.each([
-    null,
-    [],
-  ])('keeps valid JSON with an invalid 5xx error shape outcome-uncertain', async (body) => {
-    const fetcher = vi
-      .fn<typeof fetch>()
-      .mockResolvedValue(new Response(JSON.stringify(body), { status: 503 }));
-    const client = new V1Client({ baseUrl: 'http://api.example.test/api/v1', fetcher, actor });
+  it.each([null, []])(
+    'keeps valid JSON with an invalid 5xx error shape outcome-uncertain',
+    async (body) => {
+      const fetcher = vi
+        .fn<typeof fetch>()
+        .mockResolvedValue(new Response(JSON.stringify(body), { status: 503 }));
+      const client = new V1Client({ baseUrl: 'http://api.example.test/api/v1', fetcher, actor });
 
-    await expect(client.createPage({ title: 'Possibly created' })).rejects.toMatchObject({
-      status: 503,
-      code: 'outcome_uncertain',
-    });
-  });
+      await expect(client.createPage({ title: 'Possibly created' })).rejects.toMatchObject({
+        status: 503,
+        code: 'outcome_uncertain',
+      });
+    },
+  );
 
   it('preserves uncertainty when a mutation returns malformed JSON', async () => {
     const fetcher = vi

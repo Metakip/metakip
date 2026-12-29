@@ -11,15 +11,10 @@ describe('refreshPageMetaQueriesAfterSync', () => {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
-    let resolveInitialRequest: ((value: string[]) => void) | undefined;
+    const initialRequest = Promise.withResolvers<string[]>();
     const queryFn = vi
       .fn<() => Promise<string[]>>()
-      .mockImplementationOnce(
-        () =>
-          new Promise<string[]>((resolve) => {
-            resolveInitialRequest = resolve;
-          }),
-      )
+      .mockReturnValueOnce(initialRequest.promise)
       .mockResolvedValueOnce(['new grant']);
     const observer = new QueryObserver(queryClient, {
       queryKey: ['shared-with-me'],
@@ -33,7 +28,7 @@ describe('refreshPageMetaQueriesAfterSync', () => {
     expect(queryFn).toHaveBeenCalledTimes(2);
     expect(queryClient.getQueryData(['shared-with-me'])).toEqual(['new grant']);
 
-    resolveInitialRequest?.(['older empty result']);
+    initialRequest.resolve(['older empty result']);
     await Promise.resolve();
     expect(queryClient.getQueryData(['shared-with-me'])).toEqual(['new grant']);
 

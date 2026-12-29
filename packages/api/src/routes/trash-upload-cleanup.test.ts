@@ -199,14 +199,9 @@ describe('permanent purge upload cleanup', () => {
     await trashPage(app, firstSession.Cookie, firstPage.id);
     await trashPage(app, secondSession.Cookie, secondPage.id);
 
-    let releaseUploadLock = (): void => undefined;
-    let reportBlockerPid = (_pid: number): void => undefined;
-    const uploadLockReleased = new Promise<void>((resolve) => {
-      releaseUploadLock = resolve;
-    });
-    const blockerReady = new Promise<number>((resolve) => {
-      reportBlockerPid = resolve;
-    });
+    const { promise: uploadLockReleased, resolve: releaseUploadLock } =
+      Promise.withResolvers<void>();
+    const { promise: blockerReady, resolve: reportBlockerPid } = Promise.withResolvers<number>();
     const uploadBlocker = db.transaction(async (tx) => {
       const result = await executeQuery<{ pid: number }>(
         tx,

@@ -454,34 +454,22 @@ describe('invitation delivery', () => {
       [deliveryId],
     );
 
-    let firstStarted!: () => void;
-    let secondStarted!: () => void;
-    let resolveFirst!: (response: Response) => void;
-    let resolveSecond!: (response: Response) => void;
-    const firstRequestStarted = new Promise<void>((resolve) => {
-      firstStarted = resolve;
-    });
-    const secondRequestStarted = new Promise<void>((resolve) => {
-      secondStarted = resolve;
-    });
-    const firstResponse = new Promise<Response>((resolve) => {
-      resolveFirst = resolve;
-    });
-    const secondResponse = new Promise<Response>((resolve) => {
-      resolveSecond = resolve;
-    });
+    const firstStarted = Promise.withResolvers<void>();
+    const secondStarted = Promise.withResolvers<void>();
+    const firstResponse = Promise.withResolvers<Response>();
+    const secondResponse = Promise.withResolvers<Response>();
     vi.spyOn(globalThis, 'fetch')
       .mockImplementationOnce(() => {
-        firstStarted();
-        return firstResponse;
+        firstStarted.resolve();
+        return firstResponse.promise;
       })
       .mockImplementationOnce(() => {
-        secondStarted();
-        return secondResponse;
+        secondStarted.resolve();
+        return secondResponse.promise;
       });
 
     const firstWorker = processInvitationDeliveryQueue({ deliveryId });
-    await firstRequestStarted;
+    await firstStarted.promise;
     const firstClaim = await query<{ claim_token: string }>(
       'select claim_token from invitation_send_attempts where id = $1',
       [deliveryId],
@@ -492,16 +480,16 @@ describe('invitation delivery', () => {
       [deliveryId],
     );
     const replacementWorker = processInvitationDeliveryQueue({ deliveryId });
-    await secondRequestStarted;
+    await secondStarted.promise;
     const replacementClaim = await query<{ claim_token: string }>(
       'select claim_token from invitation_send_attempts where id = $1',
       [deliveryId],
     );
     expect(replacementClaim.rows[0]?.claim_token).not.toBe(firstClaim.rows[0]?.claim_token);
 
-    resolveFirst(new Response(null, { status: 200 }));
+    firstResponse.resolve(new Response(null, { status: 200 }));
     await expect(firstWorker).resolves.toEqual({ failed: 1, processed: 0 });
-    resolveSecond(new Response(null, { status: 200 }));
+    secondResponse.resolve(new Response(null, { status: 200 }));
     await expect(replacementWorker).resolves.toEqual({ failed: 0, processed: 1 });
     const completed = await query<{ status: string }>(
       'select status from invitation_send_attempts where id = $1',
@@ -606,149 +594,150 @@ describe('invitation delivery', () => {
     expect(terminal.rows[0]?.completed_at).not.toBeNull();
   });
 
-  it.each([
-    'retry',
-    'lease-recovery',
-  ] as const)('replays the frozen email during %s despite renamed targets and sender changes', async (recovery) => {
-    vi.stubEnv('RESEND_ENABLE_TEST_DELIVERY', 'true');
-    vi.stubEnv('RESEND_API_KEY', 're_test');
-    vi.stubEnv('RESEND_FROM_EMAIL', 'Original Sender <original@example.com>');
-    const app = await createTestApp();
-    const owner = await createTestUser({ name: 'Original Owner' });
-    const page = await createTestPage(owner.id, { title: 'Original title' });
-    const session = await createTestSession(owner.id);
-    const creation = await app.request(`/api/shares/entity/page/${page.id}/grants`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Cookie: session.Cookie },
-      body: JSON.stringify({ email: 'immutable-email@example.com', permission: 'view' }),
-    });
-    expect(creation.status).toBe(202);
-    const created = (await creation.json()) as { invitation: { id: string } };
-    const deliveries = await query<{ id: string }>(
-      'select id from invitation_send_attempts where invitation_id = $1',
-      [created.invitation.id],
-    );
-    const deliveryId = deliveries.rows[0]?.id;
-    if (!deliveryId) throw new Error('Delivery fixture did not return an ID');
+  it.each(['retry', 'lease-recovery'] as const)(
+    'replays the frozen email during %s despite renamed targets and sender changes',
+    async (recovery) => {
+      vi.stubEnv('RESEND_ENABLE_TEST_DELIVERY', 'true');
+      vi.stubEnv('RESEND_API_KEY', 're_test');
+      vi.stubEnv('RESEND_FROM_EMAIL', 'Original Sender <original@example.com>');
+      const app = await createTestApp();
+      const owner = await createTestUser({ name: 'Original Owner' });
+      const page = await createTestPage(owner.id, { title: 'Original title' });
+      const session = await createTestSession(owner.id);
+      const creation = await app.request(`/api/shares/entity/page/${page.id}/grants`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: session.Cookie },
+        body: JSON.stringify({ email: 'immutable-email@example.com', permission: 'view' }),
+      });
+      expect(creation.status).toBe(202);
+      const created = (await creation.json()) as { invitation: { id: string } };
+      const deliveries = await query<{ id: string }>(
+        'select id from invitation_send_attempts where invitation_id = $1',
+        [created.invitation.id],
+      );
+      const deliveryId = deliveries.rows[0]?.id;
+      if (!deliveryId) throw new Error('Delivery fixture did not return an ID');
 
-    let bodyStoredBeforeSending: string | null = null;
-    let encryptedBodyStoredBeforeSending: string | null = null;
-    const provider = vi
-      .spyOn(globalThis, 'fetch')
-      .mockImplementationOnce(async () => {
-        // The request must be durable before the first external call, not
-        // merely saved after the provider reports a failure.
-        const stored = await query<{ email_body_encrypted: string | null }>(
-          'select email_body_encrypted from invitation_send_attempts where id = $1',
-          [deliveryId],
-        );
-        encryptedBodyStoredBeforeSending = stored.rows[0]?.email_body_encrypted ?? null;
-        bodyStoredBeforeSending = encryptedBodyStoredBeforeSending
-          ? decryptInvitationSecret(encryptedBodyStoredBeforeSending)
-          : null;
-        throw new Error('Provider response was lost');
-      })
-      .mockResolvedValue(new Response(null, { status: 200 }));
+      let bodyStoredBeforeSending: string | null = null;
+      let encryptedBodyStoredBeforeSending: string | null = null;
+      const provider = vi
+        .spyOn(globalThis, 'fetch')
+        .mockImplementationOnce(async () => {
+          // The request must be durable before the first external call, not
+          // merely saved after the provider reports a failure.
+          const stored = await query<{ email_body_encrypted: string | null }>(
+            'select email_body_encrypted from invitation_send_attempts where id = $1',
+            [deliveryId],
+          );
+          encryptedBodyStoredBeforeSending = stored.rows[0]?.email_body_encrypted ?? null;
+          bodyStoredBeforeSending = encryptedBodyStoredBeforeSending
+            ? decryptInvitationSecret(encryptedBodyStoredBeforeSending)
+            : null;
+          throw new Error('Provider response was lost');
+        })
+        .mockResolvedValue(new Response(null, { status: 200 }));
 
-    expect(await processInvitationDeliveryQueue({ deliveryId })).toEqual({
-      failed: 1,
-      processed: 0,
-    });
-    // Assert outside the provider mock so the worker cannot catch assertion
-    // failures and mistake them for the simulated network failure.
-    expect(bodyStoredBeforeSending).toBe(provider.mock.calls[0]?.[1]?.body);
-    expect(encryptedBodyStoredBeforeSending).not.toBe(bodyStoredBeforeSending);
-    await query('update pages set title = $1 where id = $2', ['Renamed title', page.id]);
-    await query('update users set name = $1 where id = $2', ['Renamed Owner', owner.id]);
-    vi.stubEnv('RESEND_FROM_EMAIL', 'New Sender <new@example.com>');
-    if (recovery === 'lease-recovery') {
-      await query(
-        `update invitation_send_attempts set status = 'processing',
+      expect(await processInvitationDeliveryQueue({ deliveryId })).toEqual({
+        failed: 1,
+        processed: 0,
+      });
+      // Assert outside the provider mock so the worker cannot catch assertion
+      // failures and mistake them for the simulated network failure.
+      expect(bodyStoredBeforeSending).toBe(provider.mock.calls[0]?.[1]?.body);
+      expect(encryptedBodyStoredBeforeSending).not.toBe(bodyStoredBeforeSending);
+      await query('update pages set title = $1 where id = $2', ['Renamed title', page.id]);
+      await query('update users set name = $1 where id = $2', ['Renamed Owner', owner.id]);
+      vi.stubEnv('RESEND_FROM_EMAIL', 'New Sender <new@example.com>');
+      if (recovery === 'lease-recovery') {
+        await query(
+          `update invitation_send_attempts set status = 'processing',
              claim_token = gen_random_uuid(),
              lease_until = now() - interval '1 second', next_attempt_at = now()
            where id = $1`,
-        [deliveryId],
-      );
-    } else {
-      await query('update invitation_send_attempts set next_attempt_at = now() where id = $1', [
-        deliveryId,
-      ]);
-    }
+          [deliveryId],
+        );
+      } else {
+        await query('update invitation_send_attempts set next_attempt_at = now() where id = $1', [
+          deliveryId,
+        ]);
+      }
 
-    expect(await processInvitationDeliveryQueue({ deliveryId })).toEqual({
-      failed: 0,
-      processed: 1,
-    });
-    expect(provider).toHaveBeenCalledTimes(2);
-    const firstRequest = provider.mock.calls[0]?.[1];
-    const retriedRequest = provider.mock.calls[1]?.[1];
-    expect(firstRequest?.body).toContain('Original title');
-    expect(firstRequest?.body).toContain('Original Owner');
-    expect(firstRequest?.body).toContain('original@example.com');
-    expect(retriedRequest?.body).toBe(firstRequest?.body);
-    expect(new Headers(retriedRequest?.headers).get('Idempotency-Key')).toBe(deliveryId);
-    expect(new Headers(firstRequest?.headers).get('Idempotency-Key')).toBe(deliveryId);
-  });
+      expect(await processInvitationDeliveryQueue({ deliveryId })).toEqual({
+        failed: 0,
+        processed: 1,
+      });
+      expect(provider).toHaveBeenCalledTimes(2);
+      const firstRequest = provider.mock.calls[0]?.[1];
+      const retriedRequest = provider.mock.calls[1]?.[1];
+      expect(firstRequest?.body).toContain('Original title');
+      expect(firstRequest?.body).toContain('Original Owner');
+      expect(firstRequest?.body).toContain('original@example.com');
+      expect(retriedRequest?.body).toBe(firstRequest?.body);
+      expect(new Headers(retriedRequest?.headers).get('Idempotency-Key')).toBe(deliveryId);
+      expect(new Headers(firstRequest?.headers).get('Idempotency-Key')).toBe(deliveryId);
+    },
+  );
 
-  it.each([
-    0, 5,
-  ])('finalizes a deleted target after %i attempts and continues the queue', async (attempts) => {
-    vi.stubEnv('RESEND_ENABLE_TEST_DELIVERY', 'true');
-    vi.stubEnv('RESEND_API_KEY', 're_test');
-    const provider = vi
-      .spyOn(globalThis, 'fetch')
-      .mockResolvedValue(new Response(null, { status: 200 }));
-    const app = await createTestApp();
-    const owner = await createTestUser();
-    const page = await createTestPage(owner.id);
-    const session = await createTestSession(owner.id);
-    const headers = { 'Content-Type': 'application/json', Cookie: session.Cookie };
-    const creation = await app.request(`/api/shares/entity/page/${page.id}/grants`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({ email: 'deleted-target@example.com', permission: 'view' }),
-    });
-    expect(creation.status).toBe(202);
-    const created = (await creation.json()) as { invitation: { id: string } };
-    // Guarantee that the invalid job is in the first group of four jobs.
-    await query(
-      `update invitation_send_attempts
+  it.each([0, 5])(
+    'finalizes a deleted target after %i attempts and continues the queue',
+    async (attempts) => {
+      vi.stubEnv('RESEND_ENABLE_TEST_DELIVERY', 'true');
+      vi.stubEnv('RESEND_API_KEY', 're_test');
+      const provider = vi
+        .spyOn(globalThis, 'fetch')
+        .mockResolvedValue(new Response(null, { status: 200 }));
+      const app = await createTestApp();
+      const owner = await createTestUser();
+      const page = await createTestPage(owner.id);
+      const session = await createTestSession(owner.id);
+      const headers = { 'Content-Type': 'application/json', Cookie: session.Cookie };
+      const creation = await app.request(`/api/shares/entity/page/${page.id}/grants`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ email: 'deleted-target@example.com', permission: 'view' }),
+      });
+      expect(creation.status).toBe(202);
+      const created = (await creation.json()) as { invitation: { id: string } };
+      // Guarantee that the invalid job is in the first group of four jobs.
+      await query(
+        `update invitation_send_attempts
        set next_attempt_at = now() - interval '1 minute', attempts = $2,
            status = $3,
            claim_token = case when $3 = 'processing' then gen_random_uuid() else null end,
            lease_until = $4
        where invitation_id = $1`,
-      [
-        created.invitation.id,
-        attempts,
-        attempts === 0 ? 'pending' : 'processing',
-        attempts === 0 ? null : new Date(Date.now() - 60_000),
-      ],
-    );
-    await query('update pages set is_deleted = true where id = $1', [page.id]);
-    for (let index = 0; index < 5; index += 1) {
-      const queued = await app.request('/api/workspace/members/invite', {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({ email: `valid-delivery-${index}@example.com`, role: 'viewer' }),
-      });
-      expect(queued.status).toBe(202);
-    }
+        [
+          created.invitation.id,
+          attempts,
+          attempts === 0 ? 'pending' : 'processing',
+          attempts === 0 ? null : new Date(Date.now() - 60_000),
+        ],
+      );
+      await query('update pages set is_deleted = true where id = $1', [page.id]);
+      for (let index = 0; index < 5; index += 1) {
+        const queued = await app.request('/api/workspace/members/invite', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ email: `valid-delivery-${index}@example.com`, role: 'viewer' }),
+        });
+        expect(queued.status).toBe(202);
+      }
 
-    expect(await processInvitationDeliveryQueue()).toEqual({ failed: 1, processed: 5 });
-    expect(provider).toHaveBeenCalledTimes(5);
-    const failed = await query<{
-      status: string;
-      lease_until: Date | null;
-      next_attempt_at: Date | null;
-    }>(
-      `select status, lease_until, next_attempt_at from invitation_send_attempts
+      expect(await processInvitationDeliveryQueue()).toEqual({ failed: 1, processed: 5 });
+      expect(provider).toHaveBeenCalledTimes(5);
+      const failed = await query<{
+        status: string;
+        lease_until: Date | null;
+        next_attempt_at: Date | null;
+      }>(
+        `select status, lease_until, next_attempt_at from invitation_send_attempts
        where invitation_id = $1`,
-      [created.invitation.id],
-    );
-    expect(failed.rows).toEqual([{ status: 'failed', lease_until: null, next_attempt_at: null }]);
-    expect(await processInvitationDeliveryQueue()).toEqual({ failed: 0, processed: 0 });
-  });
+        [created.invitation.id],
+      );
+      expect(failed.rows).toEqual([{ status: 'failed', lease_until: null, next_attempt_at: null }]);
+      expect(await processInvitationDeliveryQueue()).toEqual({ failed: 0, processed: 0 });
+    },
+  );
 
   it('runs the background worker as a single flight', async () => {
     vi.stubEnv('RESEND_ENABLE_TEST_DELIVERY', 'true');

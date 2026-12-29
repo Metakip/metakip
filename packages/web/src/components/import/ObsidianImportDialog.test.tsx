@@ -20,10 +20,7 @@ describe('ObsidianImportDialog', () => {
     const file = new File(['# Note'], 'note.md', { type: 'text/markdown' });
     directoryOpen.mockResolvedValue([file]);
 
-    let resolveImport: ((response: Response) => void) | undefined;
-    const importResponse = new Promise<Response>((resolve) => {
-      resolveImport = resolve;
-    });
+    const { promise: importResponse, resolve: resolveImport } = Promise.withResolvers<Response>();
     vi.stubGlobal(
       'fetch',
       vi.fn(() => importResponse),
@@ -38,7 +35,7 @@ describe('ObsidianImportDialog', () => {
     await user.keyboard('{Escape}');
     expect(onClose).not.toHaveBeenCalled();
 
-    resolveImport?.(
+    resolveImport(
       new Response(
         JSON.stringify({
           foldersCreated: 0,

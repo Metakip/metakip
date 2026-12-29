@@ -385,10 +385,7 @@ describe('AuthIdentityBoundary', () => {
 
   it('skips a retired identity when its optimistic mutation fails late', async () => {
     const user = userEvent.setup();
-    let resolveStarRequest: ((response: Response) => void) | undefined;
-    const starRequest = new Promise<Response>((resolve) => {
-      resolveStarRequest = resolve;
-    });
+    const { promise: starRequest, resolve: resolveStarRequest } = Promise.withResolvers<Response>();
     const fetchMock = vi.fn(() => starRequest);
     vi.stubGlobal('fetch', fetchMock);
     const outerQueryClient = createTestQueryClient();
@@ -433,7 +430,7 @@ describe('AuthIdentityBoundary', () => {
     userBQueryClient?.setQueryData(['stars'], [STAR_B]);
 
     await act(async () => {
-      resolveStarRequest?.({ ok: false } as Response);
+      resolveStarRequest(new Response(null, { status: 403 }));
       await starRequest;
       await pendingStarMutation?.catch(() => undefined);
     });
@@ -500,10 +497,8 @@ describe('AuthIdentityBoundary', () => {
 
   it('skips hook and per-call callbacks when a grant succeeds after identity retirement', async () => {
     const user = userEvent.setup();
-    let resolveGrantRequest: ((response: Response) => void) | undefined;
-    const grantRequest = new Promise<Response>((resolve) => {
-      resolveGrantRequest = resolve;
-    });
+    const { promise: grantRequest, resolve: resolveGrantRequest } =
+      Promise.withResolvers<Response>();
     const fetchMock = vi.fn(() => grantRequest);
     vi.stubGlobal('fetch', fetchMock);
     const outerQueryClient = createTestQueryClient();
@@ -544,10 +539,7 @@ describe('AuthIdentityBoundary', () => {
     userBQueryClient?.setQueryData(['shares', 'page', 'page-b'], { owner: 'user-b' });
 
     await act(async () => {
-      resolveGrantRequest?.({
-        ok: true,
-        json: () => Promise.resolve({ message: 'Access granted to account A' }),
-      } as Response);
+      resolveGrantRequest(Response.json({ message: 'Access granted to account A' }));
       await grantRequest;
       await pendingGrantMutation;
     });
@@ -598,10 +590,8 @@ describe('AuthIdentityBoundary', () => {
 
   it('blocks a deferred create continuation from navigating the next identity', async () => {
     const user = userEvent.setup();
-    let resolveCreateRequest: ((response: Response) => void) | undefined;
-    const createRequest = new Promise<Response>((resolve) => {
-      resolveCreateRequest = resolve;
-    });
+    const { promise: createRequest, resolve: resolveCreateRequest } =
+      Promise.withResolvers<Response>();
     const fetchMock = vi.fn(() => createRequest);
     vi.stubGlobal('fetch', fetchMock);
     const outerQueryClient = createTestQueryClient();
@@ -640,10 +630,7 @@ describe('AuthIdentityBoundary', () => {
     expect(screen.getByTestId('current-location')).toHaveTextContent('/');
 
     await act(async () => {
-      resolveCreateRequest?.({
-        ok: true,
-        json: () => Promise.resolve({ id: 'a-private-id', title: 'a-private-page' }),
-      } as Response);
+      resolveCreateRequest(Response.json({ id: 'a-private-id', title: 'a-private-page' }));
       await createRequest;
       await pendingCreateNavigation;
     });
