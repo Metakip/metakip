@@ -45,7 +45,7 @@ import { escapeMarkdownLinkLabel, markdownLink } from '../editor/codemirror/visu
 import {
   convertDelimitedToMarkdown,
   isLikelyMarkdown,
-  isLikelyTableData,
+  markdownPasteCaret,
 } from '../editor/utils/markdownPaste';
 import { routeEditorPaste } from '../editor/utils/pasteRouter';
 import type { UrlPasteIntent } from '../editor/utils/urlPaste';
@@ -115,7 +115,7 @@ function insertText(view: EditorView, text: string): void {
   const { from, to } = view.state.selection.main;
   view.dispatch({
     changes: { from, to, insert: text },
-    selection: { anchor: from + text.length },
+    selection: { anchor: from + markdownPasteCaret(text) },
     scrollIntoView: true,
     userEvent: 'input.paste',
   });
@@ -447,10 +447,9 @@ export function useCodeMirror({
             }
             const handled = routeEditorPaste(event.clipboardData, {
               handleUrl: (intent) => handleUrlPaste(currentView, intent),
-              handleTable: (text) => insertText(currentView, convertDelimitedToMarkdown(text)),
+              convertDelimitedToMarkdown,
               handleMarkdown: (text) => insertText(currentView, text.replace(/\r\n?/g, '\n')),
               isLikelyMarkdown,
-              isLikelyTableData,
             });
             if (handled) event.preventDefault();
             return handled;
