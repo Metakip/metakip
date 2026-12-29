@@ -5,17 +5,23 @@ import { ensureAbsoluteUrl } from '../../utils/url';
 import { type LivePreviewOptions, type PreviewNodeRef, selectionTouches } from './livePreviewTypes';
 import { ImageWidget, WikiLinkWidget } from './livePreviewWidgets';
 
-function linkAttributes(href: string, from: number): Record<string, string> {
-  return {
-    href,
-    target: '_blank',
-    rel: 'noopener noreferrer',
-    'data-md-link-from': String(from),
-  };
+function linkMark(destination: string, from: number): Decoration {
+  const href = ensureAbsoluteUrl(destination);
+  if (!href) return Decoration.mark({ class: 'cm-md-unsafe-link' });
+  return Decoration.mark({
+    tagName: 'a',
+    class: 'cm-md-link',
+    attributes: {
+      href,
+      target: '_blank',
+      rel: 'noopener noreferrer',
+      'data-md-link-from': String(from),
+    },
+  });
 }
 
-function autolinkHref(label: string): string {
-  return ensureAbsoluteUrl(/^[^\s@:/]+@[^\s@/]+$/.test(label) ? `mailto:${label}` : label);
+function autolinkMark(label: string, from: number): Decoration {
+  return linkMark(/^[^\s@:/]+@[^\s@/]+$/.test(label) ? `mailto:${label}` : label, from);
 }
 
 /** Add link and image preview decorations. Returns true when the node was handled. */
@@ -57,14 +63,12 @@ export function addLinkPreviewDecoration(
   }
   if (node.name === 'Link' && !selectionTouches(state, node.from, node.to)) {
     let child = node.node.firstChild;
-    let href = '';
-    let hasDestination = false;
+    let href: string | undefined;
     let labelEnd = node.to;
     while (child) {
       if (child.name === 'LinkMark' && state.sliceDoc(child.from, child.to) === ']')
         labelEnd = child.from;
       if (child.name === 'URL') {
-        hasDestination = true;
         href = state.sliceDoc(child.from, child.to);
         if (href.startsWith('<') && href.endsWith('>')) href = href.slice(1, -1);
       }
@@ -72,7 +76,7 @@ export function addLinkPreviewDecoration(
     }
     // Lezer also parses unresolved reference-like text such as [1] as Link.
     // Keep the brackets as plain text and color them like surrounding text, not metadata.
-    if (!hasDestination) {
+    if (href === undefined) {
       ranges.push(Decoration.mark({ class: 'cm-md-plain-link' }).range(node.from, node.to));
       child = node.node.firstChild;
       while (child) {
@@ -88,53 +92,20 @@ export function addLinkPreviewDecoration(
     if (node.node.firstChild)
       ranges.push(Decoration.replace({}).range(node.from, node.node.firstChild.to));
     if (labelEnd < node.to) ranges.push(Decoration.replace({}).range(labelEnd, node.to));
-    const safeHref = ensureAbsoluteUrl(href);
-    ranges.push(
-      Decoration.mark(
-        safeHref
-          ? {
-              tagName: 'a',
-              class: 'cm-md-link',
-              attributes: linkAttributes(safeHref, node.from),
-            }
-          : { class: 'cm-md-unsafe-link' },
-      ).range(node.from, node.to),
-    );
+    ranges.push(linkMark(href, node.from).range(node.from, node.to));
     return true;
   }
   if (node.name === 'Autolink' && !selectionTouches(state, node.from, node.to)) {
     ranges.push(Decoration.replace({}).range(node.from, node.from + 1));
     ranges.push(Decoration.replace({}).range(node.to - 1, node.to));
     const label = state.sliceDoc(node.from + 1, node.to - 1);
-    const href = autolinkHref(label);
-    ranges.push(
-      Decoration.mark(
-        href
-          ? {
-              tagName: 'a',
-              class: 'cm-md-link',
-              attributes: linkAttributes(href, node.from),
-            }
-          : { class: 'cm-md-unsafe-link' },
-      ).range(node.from + 1, node.to - 1),
-    );
+    ranges.push(autolinkMark(label, node.from).range(node.from + 1, node.to - 1));
     return true;
   }
   if (node.name !== 'URL') return false;
   if (node.node.parent?.name === 'Paragraph') {
     const label = state.sliceDoc(node.from, node.to);
-    const href = autolinkHref(label);
-    ranges.push(
-      Decoration.mark(
-        href
-          ? {
-              tagName: 'a',
-              class: 'cm-md-link',
-              attributes: linkAttributes(href, node.from),
-            }
-          : { class: 'cm-md-unsafe-link' },
-      ).range(node.from, node.to),
-    );
+    ranges.push(autolinkMark(label, node.from).range(node.from, node.to));
   }
   return true;
 }

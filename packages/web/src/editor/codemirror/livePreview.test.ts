@@ -10,28 +10,23 @@ import {
 } from './livePreviewDecorations';
 import { buildTableWrappers } from './livePreviewTables';
 import { createView } from './livePreviewTestView';
+import { previewLayout } from './previewLayout';
 
 describe('CodeMirror Live Preview', () => {
-  it('reveals both code fences anywhere inside the block and compacts them after leaving', () => {
+  it('keeps fence markers hidden and layout stable while editing', () => {
     const source = 'Before\n```\ncode\n```\nAfter';
     const view = createView(source);
-    expect(view.dom.querySelectorAll('.cm-md-code-fence-compact')).toHaveLength(2);
-    view.dispatch({ selection: { anchor: source.indexOf('code') + 2 } });
-    expect(view.dom.querySelectorAll('.cm-md-code-fence-compact')).toHaveLength(0);
-    expect(view.dom.querySelector('.cm-md-code-block-first')?.textContent).toContain('```');
-    expect(view.dom.querySelector('.cm-md-code-block-last')?.textContent).toContain('```');
-    view.dispatch({ selection: { anchor: source.indexOf('```') + 3 } });
-    expect(
-      view.dom
-        .querySelector('.cm-md-code-block-first')
-        ?.classList.contains('cm-md-code-fence-compact'),
-    ).toBe(false);
-    expect(view.dom.querySelector('.cm-md-code-block-first')?.textContent).toContain('```');
-    view.dispatch({ selection: { anchor: source.lastIndexOf('```') + 3 } });
-    expect(view.dom.querySelectorAll('.cm-md-code-fence-compact')).toHaveLength(0);
-    view.dispatch({ selection: { anchor: source.indexOf('After') } });
-    expect(view.dom.querySelectorAll('.cm-md-code-fence-compact')).toHaveLength(2);
-    expect(view.dom.textContent).not.toContain('```');
+    const layout = view.state.field(previewLayout);
+    for (const anchor of [
+      source.indexOf('code') + 2,
+      source.indexOf('```') + 3,
+      source.lastIndexOf('```') + 3,
+      source.indexOf('After'),
+    ]) {
+      view.dispatch({ selection: { anchor } });
+      expect(view.state.field(previewLayout)).toBe(layout);
+      expect(view.dom.textContent).not.toContain('```');
+    }
     expect(view.state.doc.toString()).toBe(source);
     view.destroy();
   });
@@ -39,7 +34,24 @@ describe('CodeMirror Live Preview', () => {
   it('keeps language metadata visible and never compacts an unclosed block’s last code line', () => {
     const view = createView('Before\n```js\ncode');
     expect(view.dom.querySelector('.cm-md-code-block-first')?.textContent).toContain('js');
-    expect(view.dom.querySelectorAll('.cm-md-code-fence-compact')).toHaveLength(0);
+    expect(view.dom.querySelector('.cm-md-code-body')?.textContent).toBe('code');
+    view.destroy();
+  });
+
+  it('maps per-block wrapping through edits and updates only language metadata', () => {
+    const source = '```js title\nfirst\n```\n\n```\nsecond\n```';
+    const view = createView(source);
+    view.dom.querySelector<HTMLButtonElement>('[aria-label="Wrap Lines"]')?.click();
+    expect(view.dom.querySelectorAll('.cm-md-code-wrap')).toHaveLength(1);
+    expect(view.state.doc.toString()).toBe(source);
+    view.dispatch({ changes: { from: 0, insert: 'Before\n\n' } });
+    expect(view.dom.querySelector('.cm-md-code-wrap')?.textContent).toBe('first');
+    const select = view.dom.querySelector('select');
+    if (!select) throw new Error('Missing code language selector');
+    select.focus();
+    select.value = 'python';
+    select.dispatchEvent(new Event('change'));
+    expect(view.state.doc.toString()).toBe(`Before\n\n${source.replace('js', 'python')}`);
     view.destroy();
   });
 
@@ -135,7 +147,9 @@ describe('CodeMirror Live Preview', () => {
     decorations.between(lastLine.from, lastLine.to, (_from, _to, value) => {
       if (typeof value.spec.class === 'string') classes.push(value.spec.class);
     });
-    expect(classes).toContain('cm-md-heading cm-md-heading-2');
+    expect(view.state.field(previewLayout).lines.iter(lastLine.from).value?.spec.class).toBe(
+      'cm-md-heading cm-md-heading-2',
+    );
     expect(classes).toContain('cm-md-strong');
     view.destroy();
   });

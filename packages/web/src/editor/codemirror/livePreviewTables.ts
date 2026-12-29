@@ -9,6 +9,8 @@ import {
 } from '@codemirror/view';
 import type { PreviewNodeRef, PreviewTreeNode } from './livePreviewTypes';
 import { EmptyTableCellWidget } from './livePreviewWidgets';
+import { mergeRanges, type SourceRange } from './previewRanges';
+import { viewportSyntax } from './viewportSyntax';
 
 // The block-wrapper facet can be queried for every view update, including
 // selection and scroll updates. Parsing the same tree for tables each time
@@ -142,30 +144,17 @@ export function addTablePreviewDecoration(
   return true;
 }
 
-type SourceRange = { from: number; to: number };
-
 function lineRange(state: EditorState, from: number, to: number): SourceRange {
   const first = Math.max(1, state.doc.lineAt(from).number - 1);
   const last = Math.min(state.doc.lines, state.doc.lineAt(to).number + 1);
   return { from: state.doc.line(first).from, to: state.doc.line(last).to };
 }
 
-function mergeRanges(ranges: SourceRange[]): SourceRange[] {
-  const sorted = [...ranges].sort((a, b) => a.from - b.from);
-  const merged: SourceRange[] = [];
-  for (const range of sorted) {
-    const previous = merged.at(-1);
-    if (previous && range.from <= previous.to) previous.to = Math.max(previous.to, range.to);
-    else merged.push({ ...range });
-  }
-  return merged;
-}
-
 function collectTableWrappers(
   view: EditorView,
   ranges: readonly SourceRange[],
 ): Range<BlockWrapper>[] {
-  const tree = syntaxTree(view.state);
+  const tree = viewportSyntax(view);
   const wrappers = new Map<number, Range<BlockWrapper>>();
   for (const range of ranges) {
     tree.iterate({

@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { codeBlockText } from '../../editor/codemirror/codeBlocks';
 import {
   deleteEmptyCodeFence,
-  exitCodeBlockOnEmptyFinalLine,
+  exitCodeBlock,
   handleCodeFenceInput,
   insertCodeBlockTab,
   pasteCodeBlockText,
@@ -152,17 +152,20 @@ describe('code blocks', () => {
   it('exits after Enter on an empty final code line', () => {
     const view = createView('```js\ncode\n\n```', 11);
 
-    expect(exitCodeBlockOnEmptyFinalLine(view)).toBe(true);
+    expect(exitCodeBlock(view)).toBe(true);
     expect(view.state.doc.toString()).toBe('```js\ncode\n```\n');
     expect(view.state.selection.main.head).toBe(view.state.doc.length);
   });
 
-  it('does not exit from a non-empty or unfinished code line', () => {
+  it('only exits a non-empty line explicitly and preserves the rest of the code', () => {
     const nonEmpty = createView('```\ncode\n\n```', 7);
-    expect(exitCodeBlockOnEmptyFinalLine(nonEmpty)).toBe(false);
+    expect(exitCodeBlock(nonEmpty)).toBe(false);
+    expect(exitCodeBlock(nonEmpty, true)).toBe(true);
+    expect(nonEmpty.state.doc.toString()).toBe('```\ncode\n\n```\n');
+    expect(nonEmpty.state.selection.main.head).toBe(nonEmpty.state.doc.length);
 
     const unfinished = createView('```\ncode\n', 8);
-    expect(exitCodeBlockOnEmptyFinalLine(unfinished)).toBe(false);
+    expect(exitCodeBlock(unfinished)).toBe(false);
   });
 
   it('respects read-only mode for every code command', () => {

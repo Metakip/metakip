@@ -35,6 +35,10 @@ setup('authenticate', async ({ page, request }) => {
     },
   ]);
 
+  // The setup endpoint creates a fresh account, not an onboarded workspace.
+  const onboarding = await page.request.post('/api/onboarding/complete');
+  expect(onboarding.ok()).toBeTruthy();
+  expect(await onboarding.json()).toMatchObject({ completed: true });
   await page.goto('/', { waitUntil: 'networkidle' });
   expect(new URL(page.url()).pathname).toBe('/');
   await page.context().storageState({ path: authFile });

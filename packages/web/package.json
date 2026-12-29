@@ -25,6 +25,7 @@
     "@dnd-kit/utilities": "^3.2.2",
     "@floating-ui/react": "^0.27.19",
     "@hocuspocus/provider": "4.6.0",
+    "@lezer/common": "1.5.2",
     "@lezer/highlight": "1.2.3",
     "@lezer/markdown": "1.7.2",
     "@logtape/logtape": "^2.0.5",

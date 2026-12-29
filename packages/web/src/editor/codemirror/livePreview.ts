@@ -1,12 +1,13 @@
-import { syntaxTree } from '@codemirror/language';
-import { type Extension, type Range, StateEffect } from '@codemirror/state';
+import type { Extension } from '@codemirror/state';
 import {
-  type Decoration,
+  BlockWrapper,
+  Decoration,
   type DecorationSet,
   EditorView,
   ViewPlugin,
   type ViewUpdate,
 } from '@codemirror/view';
+import type { SyntaxNode, Tree } from '@lezer/common';
 import { externalLinkInteractions } from './linkInteractions';
 import { trimLivePreviewCache } from './livePreviewCache';
 import {
@@ -16,18 +17,15 @@ import {
 import { buildTableWrappers, tableWrapperPlugin } from './livePreviewTables';
 import type { LivePreviewOptions } from './livePreviewTypes';
 import { mermaidPreviewField, mermaidRenderCachePlugin } from './mermaidPreview';
+import { codeCaretScroll, pasteCaret } from './pasteCaret';
+import { pendingLayout, previewLayout } from './previewLayout';
 import { scrollEdgeContinuity } from './scrollEdgeContinuity';
 import { tableCaretScroll } from './tableCaretScroll';
 import { tableCellInput } from './tableCellInput';
 import { visualEditors } from './visualEditors';
 
-const refreshAfterScroll = StateEffect.define<void>();
-
-function keepWholePreviewBlock(
-  tree: ReturnType<typeof syntaxTree>,
-  position: number,
-): { from: number; to: number } | null {
-  let node: ReturnType<typeof tree.resolveInner> | null = tree.resolveInner(position, 1);
+function keepWholePreviewBlock(tree: Tree, position: number): { from: number; to: number } | null {
+  let node: SyntaxNode | null = tree.resolveInner(position, 1);
   while (node) {
     if (node.name === 'BlockMath') return { from: node.from, to: node.to };
     node = node.parent;
@@ -39,101 +37,60 @@ export function livePreview(options: LivePreviewOptions = {}): Extension {
   const plugin = ViewPlugin.fromClass(
     class {
       decorations: DecorationSet;
-      private tree: ReturnType<typeof syntaxTree>;
-      private scrollTimer: number | undefined;
+      pending: ReturnType<typeof pendingLayout>;
 
-      constructor(readonly view: EditorView) {
-        this.tree = syntaxTree(view.state);
-        const region = expandPreviewRangeForLivePreview(view, {
-          from: view.viewport.from,
-          to: view.viewport.to,
-        });
+      constructor(view: EditorView) {
+        this.pending = pendingLayout(view);
+        const region = expandPreviewRangeForLivePreview(view, view.viewport);
         this.decorations = buildLivePreviewDecorations(view, options, region);
       }
 
       update(update: ViewUpdate): void {
-        if (update.docChanged) this.decorations = this.decorations.map(update.changes);
-
-        const tree = syntaxTree(update.state);
-        const treeChanged = tree !== this.tree;
-        this.tree = tree;
-        const reconfigured = update.transactions.some((transaction) => transaction.reconfigured);
-        const refresh = update.transactions.some((transaction) =>
-          transaction.effects.some((effect) => effect.is(refreshAfterScroll)),
-        );
-        if (
-          !update.docChanged &&
-          !update.selectionSet &&
-          !reconfigured &&
-          !refresh &&
-          (update.viewportChanged || (this.scrollTimer !== undefined && treeChanged))
-        ) {
-          // Avoid changing layout during an active scroll gesture. Parsing and
-          // newly visible source catch up once scrolling pauses.
-          if (this.scrollTimer !== undefined) window.clearTimeout(this.scrollTimer);
-          this.scrollTimer = window.setTimeout(() => {
-            this.scrollTimer = undefined;
-            if (this.view.dom.isConnected) {
-              this.view.dispatch({ effects: refreshAfterScroll.of(undefined) });
-            }
-          }, 150);
-          return;
-        }
+        const { state, view } = update;
+        const layout = state.field(previewLayout);
+        // The layout field also changes when incremental parsing advances.
         if (
           !update.docChanged &&
           !update.selectionSet &&
           !update.viewportChanged &&
-          !treeChanged &&
-          !reconfigured &&
-          !refresh
+          !update.transactions.some((transaction) => transaction.reconfigured) &&
+          update.startState.field(previewLayout) === layout
         )
           return;
-        if (this.scrollTimer !== undefined) {
-          window.clearTimeout(this.scrollTimer);
-          this.scrollTimer = undefined;
-        }
-
-        // Rebuild only the visible lines. Preserve decorations already rendered
-        // elsewhere so a selection change or scroll doesn't collapse offscreen
-        // blocks and shift the browser's scroll anchor.
-        const region = expandPreviewRangeForLivePreview(update.view, {
-          from: update.view.viewport.from,
-          to: update.view.viewport.to,
-        });
-        const visible = buildLivePreviewDecorations(update.view, options, region);
-        const add: Range<Decoration>[] = [];
-        visible.between(region.from, region.to, (start, end, value) => {
-          add.push(value.range(start, end));
-        });
-        const { doc } = update.state;
-        this.decorations = this.decorations.update({
-          filterFrom: region.from,
-          filterTo: region.to + 1,
-          filter: (start, end) => end < region.from || start > region.to,
-          add,
-          sort: true,
-        });
-        this.decorations = trimLivePreviewCache(this.decorations, doc.length, region, (position) =>
-          keepWholePreviewBlock(tree, position),
+        // Refresh before hit testing but keep offscreen decorations so
+        // previously measured blocks don't collapse and shift the scroll anchor.
+        this.pending = pendingLayout(view);
+        const region = expandPreviewRangeForLivePreview(view, view.viewport);
+        const decorations = buildLivePreviewDecorations(
+          view,
+          options,
+          region,
+          this.decorations.map(update.changes),
         );
-      }
-
-      destroy(): void {
-        if (this.scrollTimer !== undefined) window.clearTimeout(this.scrollTimer);
+        this.decorations = trimLivePreviewCache(decorations, state.doc.length, region, (position) =>
+          keepWholePreviewBlock(layout.tree, position),
+        );
       }
     },
     { decorations: (value) => value.decorations },
   );
   return [
+    previewLayout,
     mermaidPreviewField,
     mermaidRenderCachePlugin,
     visualEditors,
     externalLinkInteractions,
     tableCellInput,
     plugin,
+    EditorView.decorations.of((view) => view.plugin(plugin)?.pending?.lines ?? Decoration.none),
+    EditorView.blockWrappers.of(
+      (view) => view.plugin(plugin)?.pending?.wrappers ?? BlockWrapper.set([]),
+    ),
     tableWrapperPlugin,
     EditorView.blockWrappers.of(buildTableWrappers),
     tableCaretScroll,
+    codeCaretScroll,
+    pasteCaret,
     scrollEdgeContinuity,
   ];
 }

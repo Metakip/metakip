@@ -5,10 +5,9 @@ type ClipboardData = Pick<DataTransfer, 'getData'>;
 
 interface PasteRouterOptions {
   handleMarkdown: (text: string) => void;
-  handleTable: (text: string) => void;
   handleUrl: (intent: UrlPasteIntent) => boolean;
   isLikelyMarkdown: (text: string) => boolean;
-  isLikelyTableData: (text: string) => boolean;
+  convertDelimitedToMarkdown: (text: string) => string | null;
 }
 
 /** Routes each clipboard payload once to URL, table, Markdown, or native paste. */
@@ -21,12 +20,9 @@ export function routeEditorPaste(
 
   const text = clipboardData?.getData('text/plain') || clipboardData?.getData('Text') || '';
   if (!text) return false;
-  if (options.isLikelyTableData(text)) {
-    options.handleTable(text);
-    return true;
-  }
-  if (options.isLikelyMarkdown(text)) {
-    options.handleMarkdown(text);
+  const table = options.convertDelimitedToMarkdown(text);
+  if (table !== null || options.isLikelyMarkdown(text)) {
+    options.handleMarkdown(table ?? text);
     return true;
   }
   return false;

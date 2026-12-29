@@ -4,10 +4,9 @@ import { routeEditorPaste } from './pasteRouter';
 function createOptions() {
   return {
     handleMarkdown: vi.fn(),
-    handleTable: vi.fn(),
     handleUrl: vi.fn(() => true),
     isLikelyMarkdown: vi.fn(() => false),
-    isLikelyTableData: vi.fn(() => false),
+    convertDelimitedToMarkdown: vi.fn(() => null),
   };
 }
 

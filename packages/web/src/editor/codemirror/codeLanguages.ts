@@ -10,6 +10,17 @@ const plainTextFenceLabels = new Set([
   'txt',
 ]);
 
+// Fence languages are single tokens. Prefer the display name when representable.
+export const codeFenceChoices = [
+  { name: 'Mermaid', label: 'mermaid' },
+  ...languages.flatMap(({ name, alias, extensions }) => {
+    const label = [name.toLowerCase(), ...alias, ...extensions].find((value) =>
+      /^[\w+#.-]+$/.test(value),
+    );
+    return label ? [{ name, label }] : [];
+  }),
+].sort((a, b) => a.name.localeCompare(b.name));
+
 export function resolveCodeFenceLanguage(label: string): LanguageDescription | null {
   const normalizedLabel = label.trim().toLowerCase();
   if (plainTextFenceLabels.has(normalizedLabel)) return null;

@@ -34,6 +34,7 @@ import { InlineCommentComposer } from './InlineCommentComposer';
 import { TableOfContents } from './TableOfContents';
 import { useEditorActiveStates } from './useEditorActiveStates';
 import './editor.css';
+import './codeBlocks.css';
 import type { HocuspocusProvider, WebSocketStatus } from '@hocuspocus/provider';
 import * as stylex from '@stylexjs/stylex';
 import { uploadPageImage } from '../../utils/imageUpload';

@@ -9,14 +9,13 @@ import {
 import { Compartment, EditorState, Prec } from '@codemirror/state';
 import { dropCursor, EditorView, highlightSpecialChars, keymap } from '@codemirror/view';
 import type { HocuspocusProvider } from '@hocuspocus/provider';
-import { GFM } from '@lezer/markdown';
 import type { CommentAnchor } from '@metakip/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { yCollab, yUndoManagerKeymap } from 'y-codemirror.next';
 import * as Y from 'yjs';
 import {
   deleteEmptyCodeFence,
-  exitCodeBlockOnEmptyFinalLine,
+  exitCodeBlock,
   handleCodeFenceInput,
   insertCodeBlockTab,
   pasteCodeBlockText,
@@ -36,16 +35,13 @@ import {
 import { editorHighlightStyle } from '../editor/codemirror/highlightStyle';
 import { createImageUploads } from '../editor/codemirror/imageUploads';
 import { livePreview } from '../editor/codemirror/livePreview';
-import {
-  mathMarkdownExtension,
-  wikiLinkMarkdownExtension,
-} from '../editor/codemirror/markdownSyntax';
+import { markdownExtensions } from '../editor/codemirror/markdownSyntax';
 import { getEditorSuggestionTrigger } from '../editor/codemirror/suggestionTriggers';
 import { escapeMarkdownLinkLabel, markdownLink } from '../editor/codemirror/visualEditorTargets';
 import {
   convertDelimitedToMarkdown,
   isLikelyMarkdown,
-  isLikelyTableData,
+  markdownPasteCaret,
 } from '../editor/utils/markdownPaste';
 import { routeEditorPaste } from '../editor/utils/pasteRouter';
 import type { UrlPasteIntent } from '../editor/utils/urlPaste';
@@ -115,7 +111,7 @@ function insertText(view: EditorView, text: string): void {
   const { from, to } = view.state.selection.main;
   view.dispatch({
     changes: { from, to, insert: text },
-    selection: { anchor: from + text.length },
+    selection: { anchor: from + markdownPasteCaret(text) },
     scrollIntoView: true,
     userEvent: 'input.paste',
   });
@@ -363,7 +359,7 @@ export function useCodeMirror({
         bracketMatching(),
         syntaxHighlighting(editorHighlightStyle, { fallback: true }),
         markdown({
-          extensions: [GFM, wikiLinkMarkdownExtension, mathMarkdownExtension],
+          extensions: markdownExtensions,
           codeLanguages: resolveCodeFenceLanguage,
           completeHTMLTags: false,
           pasteURLAsLink: false,
@@ -447,10 +443,9 @@ export function useCodeMirror({
             }
             const handled = routeEditorPaste(event.clipboardData, {
               handleUrl: (intent) => handleUrlPaste(currentView, intent),
-              handleTable: (text) => insertText(currentView, convertDelimitedToMarkdown(text)),
+              convertDelimitedToMarkdown,
               handleMarkdown: (text) => insertText(currentView, text.replace(/\r\n?/g, '\n')),
               isLikelyMarkdown,
-              isLikelyTableData,
             });
             if (handled) event.preventDefault();
             return handled;
@@ -461,7 +456,8 @@ export function useCodeMirror({
         Prec.highest(
           keymap.of([
             ...yUndoManagerKeymap,
-            { key: 'Enter', run: exitCodeBlockOnEmptyFinalLine },
+            { key: 'Enter', run: exitCodeBlock },
+            { key: 'Mod-Enter', run: (view) => exitCodeBlock(view, true) },
             { key: 'Backspace', run: deleteEmptyCodeFence },
             { key: 'Tab', run: (view) => moveToAdjacentTableCell(view, 1) },
             { key: 'Tab', run: insertCodeBlockTab },
