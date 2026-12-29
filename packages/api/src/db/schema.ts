@@ -702,7 +702,8 @@ export const pageVersions = pgTable(
     })('content').notNull(),
     title: text('title'),
     createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
-    createdAt: timestamp('created_at').defaultNow(),
+    // Versions and templates expose PostgreSQL wall time, including microseconds, without a UTC suffix.
+    createdAt: timestamp('created_at', { mode: 'string' }).defaultNow(),
   },
   (table) => ({
     titleLength: check(
@@ -812,14 +813,10 @@ export const templates = pgTable('templates', {
   title: text('title').notNull(),
   icon: text('icon'),
   description: text('description'),
-  contentBlocks: customType<{ data: unknown; notNull: true; default: false }>({
-    dataType() {
-      return 'jsonb';
-    },
-  })('content_blocks').notNull(),
+  contentBlocks: jsonb('content_blocks').$type<unknown[]>().notNull(),
   createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
-  createdAt: timestamp('created_at').defaultNow(),
-  updatedAt: timestamp('updated_at').defaultNow(),
+  createdAt: timestamp('created_at', { mode: 'string' }).defaultNow(),
+  updatedAt: timestamp('updated_at', { mode: 'string' }).defaultNow(),
 });
 
 export const commentReplies = pgTable(

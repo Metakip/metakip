@@ -1,48 +1,43 @@
-import { sql } from 'drizzle-orm';
+import { and, desc, eq } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { db } from '../db/connection';
-import { executeQuery, query } from '../db/query';
+import { pages, pageVersions, users } from '../db/schema';
 import { requireAuth } from '../middleware/auth';
+import { notifyPageRename, updatePageMetadata } from '../utils/pageMutation';
 import { normalizePageTitle } from '../utils/pageTitle';
 import { ensurePageAccess, lockEntityAccess } from '../utils/share-access';
 
-type VersionRow = {
-  id: string;
-  page_id: string | null;
-  title: string | null;
-  created_at: Date | null;
-  created_by_name: string | null;
+const versionFields = {
+  id: pageVersions.id,
+  pageId: pageVersions.pageId,
+  title: pageVersions.title,
+  createdAt: pageVersions.createdAt,
 };
 
 const versionsRoute = new Hono();
 
 versionsRoute.use('*', requireAuth);
 
-const ensurePageExists = async (pageId: string) => {
-  const result = await query(sql`select id from pages where id = ${pageId} limit 1`);
-  return !!result.rows[0];
-};
+async function requireEditablePage(pageId: string, userId: string) {
+  const [page] = await db.select({ id: pages.id }).from(pages).where(eq(pages.id, pageId));
+  if (!page) throw new HTTPException(404, { message: 'Page not found' });
+  await ensurePageAccess(pageId, userId, 'edit');
+}
 
 versionsRoute.get(':pageId/versions', async (c) => {
   const pageId = c.req.param('pageId');
-  const user = c.get('user') as { id: string };
+  const user = c.get('user');
   return db.transaction(async (tx) => {
     await lockEntityAccess(tx, 'page', pageId);
     await ensurePageAccess(pageId, user.id, 'view', tx);
 
-    const versionsResult = await executeQuery(
-      tx,
-      sql`select pv.id, pv.page_id, pv.title, pv.created_at, u.name as created_by_name from page_versions pv left join users u on u.id = pv.created_by where pv.page_id = ${pageId} order by pv.created_at desc`,
-    );
-
-    const versions = (versionsResult.rows as VersionRow[]).map((row) => ({
-      id: row.id,
-      pageId: row.page_id ?? pageId,
-      title: row.title ?? null,
-      createdAt: row.created_at ?? null,
-      createdByName: row.created_by_name ?? null,
-    }));
+    const versions = await tx
+      .select({ ...versionFields, createdByName: users.name })
+      .from(pageVersions)
+      .leftJoin(users, eq(users.id, pageVersions.createdBy))
+      .where(eq(pageVersions.pageId, pageId))
+      .orderBy(desc(pageVersions.createdAt));
 
     return c.json(versions);
   });
@@ -50,16 +45,10 @@ versionsRoute.get(':pageId/versions', async (c) => {
 
 versionsRoute.post(':pageId/versions', async (c) => {
   const pageId = c.req.param('pageId');
-  const exists = await ensurePageExists(pageId);
+  const user = c.get('user');
+  await requireEditablePage(pageId, user.id);
 
-  if (!exists) {
-    throw new HTTPException(404, { message: 'Page not found' });
-  }
-
-  const user = c.get('user') as { id: string };
-  await ensurePageAccess(pageId, user.id, 'edit');
-
-  const body = await c.req.json();
+  const body = await c.req.json<{ title?: unknown }>();
   const title = body?.title;
 
   if (!title || typeof title !== 'string') {
@@ -67,80 +56,40 @@ versionsRoute.post(':pageId/versions', async (c) => {
   }
   const normalizedTitle = normalizePageTitle(title);
 
-  const result = await db.transaction(async (tx) => {
+  const [version] = await db.transaction(async (tx) => {
     await lockEntityAccess(tx, 'page', pageId);
     await ensurePageAccess(pageId, user.id, 'edit', tx);
-    return executeQuery(
-      tx,
-      sql`insert into page_versions (page_id, content, title, created_by) values (${pageId}, '{}'::jsonb, ${normalizedTitle}, ${user.id}) returning id, page_id, title, created_at`,
-    );
+    return tx
+      .insert(pageVersions)
+      .values({ pageId, content: {}, title: normalizedTitle, createdBy: user.id })
+      .returning(versionFields);
   });
 
-  const row = result.rows[0] as {
-    id: string;
-    page_id: string | null;
-    title: string | null;
-    created_at: Date | null;
-  };
-
-  return c.json({
-    id: row.id,
-    pageId: row.page_id ?? pageId,
-    title: row.title ?? null,
-    createdAt: row.created_at ?? null,
-  });
+  return c.json(version);
 });
 
 versionsRoute.post(':pageId/versions/:versionId/restore', async (c) => {
   const pageId = c.req.param('pageId');
   const versionId = c.req.param('versionId');
-  const exists = await ensurePageExists(pageId);
+  const user = c.get('user');
+  await requireEditablePage(pageId, user.id);
+  const [version] = await db
+    .select({ title: pageVersions.title })
+    .from(pageVersions)
+    .where(and(eq(pageVersions.id, versionId), eq(pageVersions.pageId, pageId)));
+  if (!version) throw new HTTPException(404, { message: 'Version not found' });
+  const versionTitle = normalizePageTitle(version.title ?? '');
 
-  if (!exists) {
-    throw new HTTPException(404, { message: 'Page not found' });
-  }
-
-  const user = c.get('user') as { id: string };
-  await ensurePageAccess(pageId, user.id, 'edit');
-
-  const versionResult = await query(
-    sql`select title from page_versions where id = ${versionId} and page_id = ${pageId} limit 1`,
-  );
-
-  if (versionResult.rowCount === 0) {
-    throw new HTTPException(404, { message: 'Version not found' });
-  }
-
-  const versionTitle = normalizePageTitle(
-    (versionResult.rows[0] as { title: string | null }).title ?? '',
-  );
-
-  const updateResult = await db.transaction(async (tx) => {
+  const page = await db.transaction(async (tx) => {
     await lockEntityAccess(tx, 'page', pageId);
     await ensurePageAccess(pageId, user.id, 'edit', tx);
-    const result = await executeQuery(
-      tx,
-      sql`update pages
-       set title_revision = title_revision + case when title is distinct from ${versionTitle} then 1 else 0 end,
-           title = ${versionTitle},
-           updated_at = now()
-       where id = ${pageId}
-       returning id, title`,
-    );
-    await executeQuery(tx, sql`select pg_notify(${'page_renamed'}, ${JSON.stringify({ pageId })})`);
-    return result;
+    const updated = await updatePageMetadata(tx, { pageId, title: versionTitle });
+    if (!updated) throw new HTTPException(404, { message: 'Page not found' });
+    await notifyPageRename(tx, pageId);
+    return { id: updated.id, title: updated.title };
   });
 
-  if (updateResult.rowCount === 0) {
-    throw new HTTPException(404, { message: 'Page not found' });
-  }
-
-  const row = updateResult.rows[0] as { id: string; title: string | null };
-
-  return c.json({
-    id: row.id,
-    title: row.title ?? null,
-  });
+  return c.json(page);
 });
 
 export default versionsRoute;
