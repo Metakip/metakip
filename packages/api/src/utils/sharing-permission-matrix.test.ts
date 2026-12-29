@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { expect, it } from 'vitest';
 import { testQuery as query } from '../db/testQuery';
 import {
   decideSharingPermission,
@@ -74,28 +74,28 @@ async function insertShares(shares: readonly ShareSeed[]): Promise<void> {
   }
 }
 
-describe('sharing SQL permission matrix', () => {
-  it('matches the independent oracle for all 270,000 depth-two page and folder cells', async () => {
+// Three independent fixtures cover all 270,000 depth-two page and folder cells.
+it.each(publicPermissions)(
+  'sharing SQL permission matrix matches the oracle for target public permission %s',
+  async (targetPublic) => {
     const structures: Structure[] = [];
     let structureIndex = 0;
-    for (const targetPublic of publicPermissions) {
-      for (const parentPublic of publicPermissions) {
-        for (const grandparentPublic of publicPermissions) {
-          for (let boundaryBits = 0; boundaryBits < 8; boundaryBits += 1) {
-            structures.push({
-              index: structureIndex,
-              ownerId: crypto.randomUUID(),
-              grandparentId: crypto.randomUUID(),
-              parentId: crypto.randomUUID(),
-              targetFolderId: crypto.randomUUID(),
-              pageId: crypto.randomUUID(),
-              targetPublic,
-              parentPublic,
-              grandparentPublic,
-              boundaryBits,
-            });
-            structureIndex += 1;
-          }
+    for (const parentPublic of publicPermissions) {
+      for (const grandparentPublic of publicPermissions) {
+        for (let boundaryBits = 0; boundaryBits < 8; boundaryBits += 1) {
+          structures.push({
+            index: structureIndex,
+            ownerId: crypto.randomUUID(),
+            grandparentId: crypto.randomUUID(),
+            parentId: crypto.randomUUID(),
+            targetFolderId: crypto.randomUUID(),
+            pageId: crypto.randomUUID(),
+            targetPublic,
+            parentPublic,
+            grandparentPublic,
+            boundaryBits,
+          });
+          structureIndex += 1;
         }
       }
     }
@@ -247,8 +247,10 @@ describe('sharing SQL permission matrix', () => {
     }
 
     const shares: ShareSeed[] = [];
-    for (const structure of structures) {
-      for (const vector of roleVectors) {
+    // Spread each batch across workspaces: every share fires an ACL indexing
+    // trigger, and thousands of updates to the same queue row serialize badly.
+    for (const vector of roleVectors) {
+      for (const structure of structures) {
         if (vector.target !== null) {
           shares.push({
             entityType: 'page',
@@ -286,9 +288,7 @@ describe('sharing SQL permission matrix', () => {
       }
     }
     await insertShares(shares);
-    // Bulk fixtures bypass normal autovacuum cadence. Fresh statistics keep
-    // the 68k canonical-function probes on indexed plans in CI as well as
-    // developer machines.
+    // Bulk fixtures bypass normal autovacuum cadence. Keep the permission probes on indexed plans.
     await query('ANALYZE users, folders, folder_closure, pages, shares, workspace_members');
 
     type MatrixRow = {
@@ -339,6 +339,7 @@ describe('sharing SQL permission matrix', () => {
     const actual = pageBatches.flatMap((batch) => batch.rows);
     const actualFolders = folderBatches.flatMap((batch) => batch.rows);
     const expectedRowCount = structures.length * roleVectors.length;
+    expect(expectedRowCount).toBe(45_000);
 
     expect(actual).toHaveLength(expectedRowCount);
     for (const row of actual) {
@@ -405,5 +406,6 @@ describe('sharing SQL permission matrix', () => {
         expected.permission,
       );
     }
-  }, 600_000);
-});
+  },
+  600_000,
+);
