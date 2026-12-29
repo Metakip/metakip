@@ -1,34 +1,21 @@
-import type { syntaxTree } from '@codemirror/language';
 import type { EditorState } from '@codemirror/state';
-
-type FencedCodeNode = ReturnType<ReturnType<typeof syntaxTree>['resolveInner']>;
+import type { SyntaxNode } from '@lezer/common';
 
 export function codeBlockInfo(
   state: EditorState,
-  node: FencedCodeNode,
+  node: SyntaxNode,
 ): { from: number; to: number; language: string } | null {
-  let child = node.firstChild;
-  while (child) {
-    if (child.name === 'CodeInfo') {
-      return {
-        from: child.from,
-        to: child.to,
-        language: (
-          state.sliceDoc(child.from, child.to).trim().split(/\s+/, 1)[0] ?? ''
-        ).toLowerCase(),
-      };
-    }
-    child = child.nextSibling;
-  }
-  return null;
+  const info = node.getChild('CodeInfo');
+  if (!info) return null;
+  const { from, to } = info;
+  const language = state.sliceDoc(from, to).match(/\S+/)?.[0].toLowerCase() ?? '';
+  return { from, to, language };
 }
 
-export function codeBlockRange(state: EditorState, node: FencedCodeNode) {
+export function codeBlockRange(state: EditorState, node: SyntaxNode) {
   const { from, to } = node;
   const first = state.doc.lineAt(from);
-  const marks = node.getChildren('CodeMark');
-  const opening = marks[0];
-  const closing = marks[1];
+  const [opening, closing] = node.getChildren('CodeMark');
   const fence = opening ? state.sliceDoc(opening.from, opening.to) : '```';
   // List markers belong on the opening line only; subsequent lines use indentation.
   const prefix = state
@@ -68,8 +55,9 @@ export function codePrefixLength(text: string, prefix: string): number {
 }
 
 export function codeBlockText(state: EditorState, block: CodeBlockRange): string {
-  return state
-    .sliceDoc(block.contentFrom, block.contentTo)
+  const text = state.sliceDoc(block.contentFrom, block.contentTo);
+  if (!block.prefix) return text;
+  return text
     .split('\n')
     .map((line) => line.slice(codePrefixLength(line, block.prefix)))
     .join('\n');

@@ -2,6 +2,7 @@ import { syntaxTree } from '@codemirror/language';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../components/editor/editor.css';
+import '../components/editor/codeBlocks.css';
 import { deriveActiveStates } from '../components/editor/useEditorActiveStates';
 import { type HeadingSyntax, parseEditorHeadingSyntax } from '../editor/codemirror/headingSyntax';
 import { useCodeMirror } from './useCodeMirror';

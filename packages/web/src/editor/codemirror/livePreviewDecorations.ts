@@ -1,24 +1,22 @@
 import { syntaxTree, syntaxTreeAvailable } from '@codemirror/language';
-import type { Range } from '@codemirror/state';
+import type { EditorState, Range } from '@codemirror/state';
 import { Decoration, type DecorationSet, type EditorView } from '@codemirror/view';
+import type { SyntaxNode } from '@lezer/common';
 import { getHeadingId } from '../../utils/headingNavigation';
 import { addCodeBlockPreview } from './codeBlockPreview';
+import { headingLevel } from './headingSyntax';
 import { getHeadingText } from './headings';
 import { addLinkPreviewDecoration } from './livePreviewLinks';
 import { addTablePreviewDecoration } from './livePreviewTables';
 import { type LivePreviewOptions, type PreviewNodeRef, selectionTouches } from './livePreviewTypes';
 import { DividerWidget, ListMarkerWidget, MathWidget, TaskWidget } from './livePreviewWidgets';
-
-function parentRange(node: { node: { parent: { from: number; to: number } | null } }): {
-  from: number;
-  to: number;
-} | null {
-  return node.node.parent ? { from: node.node.parent.from, to: node.node.parent.to } : null;
-}
+import { replaceRegion } from './previewRanges';
+import { viewportSyntax } from './viewportSyntax';
 
 function addBlockMathDecoration(
   view: EditorView,
   node: PreviewNodeRef,
+  speculative: boolean,
   decoratedMathBlocks: Set<number>,
   ranges: Range<Decoration>[],
 ): void {
@@ -47,7 +45,7 @@ function addBlockMathDecoration(
       widget: new MathWidget(
         state.sliceDoc(sourceStart, sourceEnd),
         true,
-        { from: node.from, to: node.to },
+        speculative ? undefined : { from: node.from, to: node.to },
         state.readOnly,
       ),
     }).range(firstLine.from, firstLine.to),
@@ -77,7 +75,7 @@ export function expandPreviewRangeForLivePreview(
   let to = doc.lineAt(Math.max(0, Math.min(range.to, doc.length))).to;
   if (from > to) [from, to] = [to, from];
 
-  syntaxTree(view.state).iterate({
+  viewportSyntax(view).iterate({
     from,
     to,
     enter(node) {
@@ -113,8 +111,7 @@ function addTagDecorations(
       const leadingLength = match[1]?.length ?? 0;
       const from = line.from + match.index + leadingLength;
       const to = from + 1 + (match[2]?.length ?? 0);
-      type TreeNode = { name: string; parent: TreeNode | null };
-      let cursor: TreeNode | null = tree.resolveInner(from, 1) as TreeNode;
+      let cursor: SyntaxNode | null = tree.resolveInner(from, 1);
       let excluded = false;
       while (cursor) {
         if (
@@ -136,6 +133,31 @@ function addTagDecorations(
   }
 }
 
+const hiddenMarks = new Set([
+  'EmphasisMark',
+  'StrikethroughMark',
+  'CodeMark',
+  'HeaderMark',
+  'QuoteMark',
+]);
+const styledParents: Readonly<Record<string, string>> = {
+  StrongEmphasis: 'cm-md-strong',
+  Emphasis: 'cm-md-emphasis',
+  Strikethrough: 'cm-md-strike',
+  InlineCode: 'cm-md-inline-code',
+};
+
+function markerEnd(state: EditorState, position: number, limit: number): number {
+  return position + (state.sliceDoc(position, limit).match(/^[ \t]+/)?.[0].length ?? 0);
+}
+
+function hideMarker(state: EditorState, name: string, parent: SyntaxNode): boolean {
+  if (name === 'CodeMark' && parent.name === 'FencedCode') return true;
+  if (selectionTouches(state, parent.from, parent.to)) return false;
+  // A caret just after the closing marker is still editing the inline span.
+  return !state.selection.ranges.some((range) => range.empty && range.head === parent.to);
+}
+
 function addSyntaxDecorations(
   view: EditorView,
   options: LivePreviewOptions,
@@ -144,51 +166,30 @@ function addSyntaxDecorations(
   to: number,
 ): void {
   const state = view.state;
-  const hiddenMarks = new Set([
-    'EmphasisMark',
-    'StrikethroughMark',
-    'CodeMark',
-    'HeaderMark',
-    'QuoteMark',
-  ]);
-  const styledParents: Record<string, string> = {
-    StrongEmphasis: 'cm-md-strong',
-    Emphasis: 'cm-md-emphasis',
-    Strikethrough: 'cm-md-strike',
-    InlineCode: 'cm-md-inline-code',
-  };
   const decoratedMathBlocks = new Set<number>();
 
-  syntaxTree(state).iterate({
+  const parsedThrough = syntaxTree(state).length;
+  viewportSyntax(view).iterate({
     from,
     to,
     enter(node) {
+      // A fragment may start inside a fence. It can paint previews, but
+      // only the document parser can authorize edits or resource requests.
+      const speculative = node.from >= parsedThrough;
+      if (speculative && (node.name === 'Image' || node.name === 'WikiLink')) return false;
       if (node.name === 'BlockMath') {
-        addBlockMathDecoration(view, node, decoratedMathBlocks, ranges);
+        addBlockMathDecoration(view, node, speculative, decoratedMathBlocks, ranges);
         return false;
       }
-      const parent = parentRange(node);
       if (node.name === 'Escape' && !selectionTouches(state, node.from, node.to)) {
         ranges.push(Decoration.replace({}).range(node.from, node.from + 1));
       }
-      const isCodeFence = node.name === 'CodeMark' && node.node.parent?.name === 'FencedCode';
-      const cursorAtInlineEnd =
-        !isCodeFence &&
-        state.selection.ranges.some((range) => range.empty && range.head === parent?.to);
-      if (
-        hiddenMarks.has(node.name) &&
-        parent &&
-        !selectionTouches(
-          state,
-          isCodeFence ? state.doc.lineAt(parent.from).from : parent.from,
-          isCodeFence ? state.doc.lineAt(parent.to).to + 1 : parent.to,
-        ) &&
-        !cursorAtInlineEnd
-      ) {
+      const parent = hiddenMarks.has(node.name) ? node.node.parent : null;
+      if (parent && hideMarker(state, node.name, parent)) {
         // The space after an opening # marker is syntax too, not heading indentation.
         const to =
           node.name === 'HeaderMark' && node.from === parent.from
-            ? node.to + (state.sliceDoc(node.to, parent.to).match(/^[ \t]+/)?.[0].length ?? 0)
+            ? markerEnd(state, node.to, parent.to)
             : node.to;
         ranges.push(Decoration.replace({}).range(node.from, to));
         if (
@@ -205,15 +206,14 @@ function addSyntaxDecorations(
         ranges.push(Decoration.mark({ class: parentClass }).range(node.from, node.to));
       }
 
-      if (/^(?:ATXHeading[1-6]|SetextHeading[12])$/.test(node.name)) {
-        const level = node.name.slice(-1);
+      const level = headingLevel(node.name);
+      if (level !== null) {
         const headingText = getHeadingText(state.doc, node.node, options.resolveHeadingWikiLink);
         ranges.push(
           Decoration.line({
-            class: `cm-md-heading cm-md-heading-${level}`,
             attributes: {
               id: getHeadingId(headingText),
-              'data-heading-level': level,
+              'data-heading-level': String(level),
               'data-heading-text': headingText,
             },
           }).range(node.from),
@@ -242,37 +242,18 @@ function addSyntaxDecorations(
             ),
           );
         }
-        const to =
-          node.to +
-          (state.sliceDoc(node.to, state.doc.lineAt(node.to).to).match(/^[ \t]+/)?.[0].length ?? 0);
+        const to = markerEnd(state, node.to, state.doc.lineAt(node.to).to);
         ranges.push(
           Decoration.replace({
-            widget: new TaskWidget(checked, node.from, node.to, state.readOnly),
+            widget: new TaskWidget(checked, node.from, node.to, speculative || state.readOnly),
           }).range(node.from, to),
-        );
-      } else if (node.name === 'BulletList' || node.name === 'OrderedList') {
-        ranges.push(
-          Decoration.line({ class: 'cm-md-list-last' }).range(state.doc.lineAt(node.to).from),
-        );
-      } else if (node.name === 'ListItem') {
-        let depth = 1;
-        let ancestor = node.node.parent;
-        while (ancestor) {
-          if (ancestor.name === 'ListItem') depth += 1;
-          ancestor = ancestor.parent;
-        }
-        ranges.push(
-          Decoration.line({
-            class: 'cm-md-list-item',
-            attributes: { style: `--cm-md-list-indent: ${depth * 1.5}rem` },
-          }).range(state.doc.lineAt(node.from).from),
         );
       } else if (node.name === 'ListMark') {
         const line = state.doc.lineAt(node.from);
         const task = /^\s*(?:[-+*]|\d+[.)])\s+\[[ xX]\]/.test(line.text);
         const source = state.sliceDoc(node.from, node.to).trim();
         const from = /^\s*$/.test(state.sliceDoc(line.from, node.from)) ? line.from : node.from;
-        const to = node.to + (state.sliceDoc(node.to, line.to).match(/^[ \t]+/)?.[0].length ?? 0);
+        const to = markerEnd(state, node.to, line.to);
         ranges.push(
           Decoration.replace(
             task
@@ -288,12 +269,12 @@ function addSyntaxDecorations(
             widget: new MathWidget(
               state.sliceDoc(node.from + 1, node.to - 1),
               false,
-              { from: node.from, to: node.to },
+              speculative ? undefined : { from: node.from, to: node.to },
               state.readOnly,
             ),
           }).range(node.from, node.to),
         );
-      } else if (!addLinkPreviewDecoration(state, node, options, ranges)) {
+      } else if (speculative || !addLinkPreviewDecoration(state, node, options, ranges)) {
         addTablePreviewDecoration(state, node, ranges);
       }
       return undefined;
@@ -301,20 +282,20 @@ function addSyntaxDecorations(
   });
 }
 
-/** Build decorations for a refresh region already expanded to whole preview blocks. */
+/** Replace only decorations intersecting the expanded preview region. */
 export function buildLivePreviewDecorations(
   view: EditorView,
   options: LivePreviewOptions,
   region: PreviewRange,
+  previous: DecorationSet = Decoration.none,
 ): DecorationSet {
   const ranges: Range<Decoration>[] = [];
   const { from: start, to: end } = region;
   addTagDecorations(view, ranges, start, end);
   addSyntaxDecorations(view, options, ranges, start, end);
-  // An ancestor can extend outside the requested window. Keep only decorations
-  // that actually intersect it; the rest will be built when their region is shown.
-  return Decoration.set(
-    ranges.filter((range) => range.to >= start && range.from <= end),
-    true,
-  );
+  return previous.update({
+    ...replaceRegion(region),
+    // An ancestor node may also emit decorations outside this window.
+    add: ranges.filter((range) => range.to >= start && range.from <= end),
+  });
 }

@@ -1,4 +1,4 @@
-import type { MarkdownExtension } from '@lezer/markdown';
+import { GFM, type MarkdownExtension, parser } from '@lezer/markdown';
 import { parseWikiLinkTarget } from '@metakip/shared/wiki-link';
 
 const OPEN_BRACKET = 91;
@@ -149,3 +149,7 @@ export const mathMarkdownExtension: MarkdownExtension = {
     },
   ],
 };
+
+export const markdownExtensions = [GFM, wikiLinkMarkdownExtension, mathMarkdownExtension];
+// The outline and viewport previews need Markdown structure, not nested code parsers.
+export const markdownParser = parser.configure(markdownExtensions);

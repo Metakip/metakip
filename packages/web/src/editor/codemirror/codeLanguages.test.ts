@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { resolveCodeFenceLanguage } from './codeLanguages';
+import { codeFenceChoices, resolveCodeFenceLanguage } from './codeLanguages';
 
 describe('code fence language resolution', () => {
+  it('round-trips selectable syntax languages and reserves Mermaid for diagram rendering', () => {
+    expect(codeFenceChoices).toContainEqual({ name: 'Mermaid', label: 'mermaid' });
+    for (const { name, label } of codeFenceChoices) {
+      if (label !== 'mermaid') expect(resolveCodeFenceLanguage(label)?.name, label).toBe(name);
+    }
+  });
+
   it.each([
     ['py', 'Python'],
     ['rs', 'Rust'],

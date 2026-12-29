@@ -9,7 +9,6 @@ import {
 import { Compartment, EditorState, Prec } from '@codemirror/state';
 import { dropCursor, EditorView, highlightSpecialChars, keymap } from '@codemirror/view';
 import type { HocuspocusProvider } from '@hocuspocus/provider';
-import { GFM } from '@lezer/markdown';
 import type { CommentAnchor } from '@metakip/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { yCollab, yUndoManagerKeymap } from 'y-codemirror.next';
@@ -36,10 +35,7 @@ import {
 import { editorHighlightStyle } from '../editor/codemirror/highlightStyle';
 import { createImageUploads } from '../editor/codemirror/imageUploads';
 import { livePreview } from '../editor/codemirror/livePreview';
-import {
-  mathMarkdownExtension,
-  wikiLinkMarkdownExtension,
-} from '../editor/codemirror/markdownSyntax';
+import { markdownExtensions } from '../editor/codemirror/markdownSyntax';
 import { getEditorSuggestionTrigger } from '../editor/codemirror/suggestionTriggers';
 import { escapeMarkdownLinkLabel, markdownLink } from '../editor/codemirror/visualEditorTargets';
 import {
@@ -363,7 +359,7 @@ export function useCodeMirror({
         bracketMatching(),
         syntaxHighlighting(editorHighlightStyle, { fallback: true }),
         markdown({
-          extensions: [GFM, wikiLinkMarkdownExtension, mathMarkdownExtension],
+          extensions: markdownExtensions,
           codeLanguages: resolveCodeFenceLanguage,
           completeHTMLTags: false,
           pasteURLAsLink: false,

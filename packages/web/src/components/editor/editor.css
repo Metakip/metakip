@@ -691,10 +691,6 @@
   object-fit: contain;
 }
 
-.codemirror-editor .cm-md-code-block {
-  padding: 0 3rem 0 1rem;
-}
-
 .codemirror-editor {
   --cm-syntax-meta: #404740;
   --cm-syntax-keyword: #708;
@@ -727,73 +723,6 @@
   --cm-syntax-property: #79c0ff;
   --cm-syntax-comment: #8b949e;
   --cm-syntax-invalid: #ffa198;
-}
-
-.codemirror-editor .cm-md-code-language,
-.codemirror-editor .cm-md-code-language * {
-  color: #6e6e77;
-  font-weight: 500;
-}
-
-.dark .codemirror-editor .cm-md-code-language,
-.dark .codemirror-editor .cm-md-code-language * {
-  color: #8b8b94;
-}
-
-.codemirror-editor .cm-md-code-block-first {
-  position: relative;
-  padding-top: 0.75rem;
-  border-radius: 0.5rem 0.5rem 0 0;
-}
-
-.codemirror-editor .cm-md-code-block-last {
-  padding-bottom: 0.75rem;
-  margin-bottom: 1rem;
-  border-radius: 0 0 0.5rem 0.5rem;
-}
-
-.codemirror-editor .cm-md-code-fence-compact {
-  font-size: 0;
-  line-height: 0;
-}
-
-/* An empty, paired block still needs enough room for the copy control. */
-.codemirror-editor .cm-md-code-block-first.cm-md-code-fence-compact:has(+ .cm-md-code-block-last) {
-  padding-top: 1.25rem;
-}
-
-.codemirror-editor .cm-md-code-copy {
-  position: absolute;
-  top: 0.375rem;
-  right: 0.5rem;
-  z-index: 2;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.75rem;
-  height: 1.75rem;
-  border: 0;
-  border-radius: 0.3rem;
-  background: transparent;
-  padding: 0;
-  color: #71717a;
-  font-family: inherit;
-  font-size: 0.7rem;
-  cursor: pointer;
-}
-
-.dark .codemirror-editor .cm-md-code-copy {
-  color: #a1a1aa;
-}
-
-.codemirror-editor .cm-md-code-copy:hover {
-  background: #e4e4e7;
-  color: #27272a;
-}
-
-.dark .codemirror-editor .cm-md-code-copy:hover {
-  background: #27272a;
-  color: #e4e4e7;
 }
 
 .codemirror-editor .cm-md-divider {

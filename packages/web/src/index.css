@@ -376,7 +376,8 @@ textarea,
 [data-app-shell-scroll]:has(.codemirror-editor) {
   /* CodeMirror owns scroll anchoring while correcting estimated row heights. */
   overflow-anchor: none;
-  scroll-behavior: auto;
+  /* biome-ignore lint/complexity/noImportantStyles: CodeMirror reads scrollTop synchronously, so this must override the shell's StyleX smooth scrolling. */
+  scroll-behavior: auto !important;
 }
 
 [data-explorer-breadcrumb]::-webkit-scrollbar {

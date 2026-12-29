@@ -1,0 +1,147 @@
+.codemirror-editor .cm-md-code-block {
+  padding: 0 1rem;
+}
+
+.codemirror-editor .cm-md-code-body {
+  contain: inline-size;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  background: #f4f4f5;
+}
+
+.dark .codemirror-editor .cm-md-code-body {
+  background: #18181b;
+}
+
+.codemirror-editor .cm-md-code-body:not(.cm-md-code-wrap) > .cm-line {
+  white-space: pre;
+  overflow-wrap: normal;
+  width: max-content;
+  min-width: 100%;
+}
+
+.codemirror-editor .cm-md-code-body.cm-md-code-wrap > .cm-line {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.codemirror-editor .cm-md-code-language,
+.codemirror-editor .cm-md-code-language * {
+  color: #6e6e77;
+  font-weight: 500;
+}
+
+.dark .codemirror-editor .cm-md-code-language,
+.dark .codemirror-editor .cm-md-code-language * {
+  color: #8b8b94;
+}
+
+.codemirror-editor .cm-md-code-block-first {
+  position: relative;
+  padding: 0.55rem 6rem 0.55rem 1rem;
+  min-height: 2.5rem;
+  border-radius: 0.5rem 0.5rem 0 0;
+}
+
+.codemirror-editor .cm-md-code-block-last {
+  line-height: 0.85rem;
+  border-bottom: 0.75rem solid transparent;
+  background-clip: padding-box;
+  border-radius: 0 0 0.5rem 0.5rem;
+}
+
+.codemirror-editor .cm-md-code-controls {
+  font: 0.8rem var(--font-sans, system-ui);
+}
+
+.codemirror-editor .cm-md-code-picker {
+  position: relative;
+  display: inline-block;
+  color: #6e6e77;
+  padding: 0.15rem 0.35rem;
+  border-radius: 0.3rem;
+}
+
+.dark .codemirror-editor .cm-md-code-picker {
+  color: #a1a1aa;
+}
+
+.codemirror-editor .cm-md-code-picker::after {
+  content: "";
+  pointer-events: none;
+  display: inline-block;
+  width: 0.4rem;
+  height: 0.4rem;
+  margin: 0 0.2rem 0.2rem 0.35rem;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+
+.codemirror-editor .cm-md-code-picker select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  cursor: pointer;
+}
+
+.codemirror-editor .cm-md-code-picker:focus-within {
+  outline: 2px solid currentColor;
+}
+
+.codemirror-editor .cm-md-code-controls button {
+  position: absolute;
+  top: 0.375rem;
+  right: 2.5rem;
+  cursor: pointer;
+  height: 1.75rem;
+  max-width: 6.25rem;
+  border: none;
+  border-radius: 0.3rem;
+  background: transparent;
+  color: inherit;
+  padding: 0 0.35rem;
+  font: inherit;
+}
+
+.codemirror-editor .cm-md-code-picker:hover,
+.codemirror-editor .cm-md-code-controls button:hover,
+.codemirror-editor .cm-md-code-controls button[aria-pressed="true"] {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.codemirror-editor .cm-md-code-copy {
+  position: absolute;
+  top: 0.375rem;
+  right: 0.5rem;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 0;
+  border-radius: 0.3rem;
+  background: transparent;
+  padding: 0;
+  color: #71717a;
+  font-family: inherit;
+  font-size: 0.7rem;
+  cursor: pointer;
+}
+
+.dark .codemirror-editor .cm-md-code-copy {
+  color: #a1a1aa;
+}
+
+.codemirror-editor .cm-md-code-copy:hover {
+  background: #e4e4e7;
+  color: #27272a;
+}
+
+.dark .codemirror-editor .cm-md-code-copy:hover {
+  background: #27272a;
+  color: #e4e4e7;
+}

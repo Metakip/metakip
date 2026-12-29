@@ -1,7 +1,9 @@
-import { GFM, parser } from '@lezer/markdown';
-import { mathMarkdownExtension, wikiLinkMarkdownExtension } from './markdownSyntax';
+import type { SyntaxNode } from '@lezer/common';
+import { markdownParser } from './markdownSyntax';
 
-const markdownParser = parser.configure([GFM, wikiLinkMarkdownExtension, mathMarkdownExtension]);
+export function headingLevel(name: string): number | null {
+  return /^(?:ATXHeading[1-6]|SetextHeading[12])$/.test(name) ? Number(name.slice(-1)) : null;
+}
 
 export type HeadingSyntaxNode = {
   name: string;
@@ -17,15 +19,7 @@ export type HeadingSyntax = {
   node: HeadingSyntaxNode;
 };
 
-type TreeNode = {
-  name: string;
-  from: number;
-  to: number;
-  firstChild: TreeNode | null;
-  nextSibling: TreeNode | null;
-};
-
-function copyNode(node: TreeNode): HeadingSyntaxNode {
+function copyNode(node: SyntaxNode): HeadingSyntaxNode {
   const copy: HeadingSyntaxNode = {
     name: node.name,
     from: node.from,
@@ -50,9 +44,8 @@ export function parseEditorHeadingSyntax(markdown: string): HeadingSyntax[] {
   const headings: HeadingSyntax[] = [];
   markdownParser.parse(markdown).iterate({
     enter(node) {
-      const match = node.name.match(/^(?:ATXHeading([1-6])|SetextHeading([12]))$/);
-      const level = Number(match?.[1] ?? match?.[2]);
-      if (!level) return;
+      const level = headingLevel(node.name);
+      if (level === null) return;
       headings.push({ level, from: node.from, node: copyNode(node.node) });
       return false;
     },

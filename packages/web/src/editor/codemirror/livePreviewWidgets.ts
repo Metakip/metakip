@@ -34,7 +34,7 @@ export class TaskWidget extends WidgetType {
     input.className = 'cm-md-task-checkbox';
     input.setAttribute('aria-label', this.checked ? 'Mark task incomplete' : 'Mark task complete');
     input.addEventListener('change', () => {
-      if (view.state.readOnly) return;
+      if (this.readOnly || view.state.readOnly) return;
       view.dispatch({
         changes: { from: this.from, to: this.to, insert: this.checked ? '[ ]' : '[x]' },
       });
@@ -106,11 +106,20 @@ export class DividerWidget extends WidgetType {
   }
 }
 
+const copyStatus = {
+  'Copy code': {
+    title: 'Copy Code',
+    path: 'M8 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3M10 3h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z',
+  },
+  Copied: { title: 'Copied', path: 'm5 12 4 4L19 6' },
+  'Copy failed': { title: 'Copy Failed', path: 'm6 6 12 12M18 6 6 18' },
+};
+
 export class CopyCodeWidget extends WidgetType {
   private readonly timers = new WeakMap<HTMLElement, number>();
   private readonly disposed = new WeakSet<HTMLElement>();
 
-  constructor(readonly source: string) {
+  constructor(readonly source: (view: EditorView, button: HTMLElement) => string) {
     super();
   }
 
@@ -118,7 +127,7 @@ export class CopyCodeWidget extends WidgetType {
     return other.source === this.source;
   }
 
-  toDOM(): HTMLElement {
+  toDOM(view: EditorView): HTMLElement {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'cm-md-code-copy';
@@ -135,26 +144,19 @@ export class CopyCodeWidget extends WidgetType {
     const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
     svg.append(path);
     button.append(svg);
-    const updateIcon = (label: string) => {
-      path.setAttribute(
-        'd',
-        label === 'Copied'
-          ? 'm5 12 4 4L19 6'
-          : label === 'Copy failed'
-            ? 'm6 6 12 12M18 6 6 18'
-            : 'M8 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3M10 3h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z',
-      );
+    const updateIcon = (label: keyof typeof copyStatus) => {
+      path.setAttribute('d', copyStatus[label].path);
       button.setAttribute('aria-label', label);
-      button.title = label;
+      button.title = copyStatus[label].title;
     };
     updateIcon('Copy code');
     button.addEventListener('mousedown', (event) => event.preventDefault());
     button.addEventListener('click', async () => {
       window.clearTimeout(this.timers.get(button));
       button.disabled = true;
-      let label = 'Copied';
+      let label: keyof typeof copyStatus = 'Copied';
       try {
-        await navigator.clipboard.writeText(this.source);
+        await navigator.clipboard.writeText(this.source(view, button));
       } catch {
         label = 'Copy failed';
       }

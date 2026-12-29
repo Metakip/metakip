@@ -2,12 +2,12 @@ import { markdown } from '@codemirror/lang-markdown';
 import { syntaxHighlighting } from '@codemirror/language';
 import { type Compartment, EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
-import { GFM } from '@lezer/markdown';
 import '../../components/editor/editor.css';
+import '../../components/editor/codeBlocks.css';
 import { resolveCodeFenceLanguage } from './codeLanguages';
 import { editorHighlightStyle } from './highlightStyle';
 import { livePreview } from './livePreview';
-import { mathMarkdownExtension, wikiLinkMarkdownExtension } from './markdownSyntax';
+import { markdownExtensions } from './markdownSyntax';
 
 export function createView(doc: string, readOnly = false, mode?: Compartment): EditorView {
   const parent = document.body.appendChild(document.createElement('div'));
@@ -19,7 +19,7 @@ export function createView(doc: string, readOnly = false, mode?: Compartment): E
       extensions: [
         syntaxHighlighting(editorHighlightStyle, { fallback: true }),
         markdown({
-          extensions: [GFM, wikiLinkMarkdownExtension, mathMarkdownExtension],
+          extensions: markdownExtensions,
           codeLanguages: resolveCodeFenceLanguage,
           completeHTMLTags: false,
           pasteURLAsLink: false,

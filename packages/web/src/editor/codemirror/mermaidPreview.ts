@@ -1,12 +1,5 @@
 import { language, syntaxTree, syntaxTreeAvailable } from '@codemirror/language';
-import {
-  type ChangeDesc,
-  type EditorState,
-  type Range,
-  RangeSet,
-  RangeValue,
-  StateField,
-} from '@codemirror/state';
+import { type EditorState, type Range, RangeSet, RangeValue, StateField } from '@codemirror/state';
 import { Decoration, EditorView, ViewPlugin, WidgetType } from '@codemirror/view';
 import { codeBlockInfo, codeBlockRange, codeBlockText, codePrefixLength } from './codeBlocks';
 import { selectionTouches } from './livePreviewTypes';
@@ -15,8 +8,7 @@ import {
   mermaidErrorMessage,
   renderMermaidSvg,
 } from './mermaidRenderer';
-
-type MermaidTreeNode = ReturnType<ReturnType<typeof syntaxTree>['resolveInner']>;
+import { changedRanges, mergeRanges, replaceRegion, type SourceRange } from './previewRanges';
 
 type MermaidPreviewState = {
   tree: ReturnType<typeof syntaxTree>;
@@ -88,8 +80,6 @@ class MermaidBlock extends RangeValue {
   }
 }
 
-type SourceRange = { from: number; to: number };
-
 function parsedThrough(state: EditorState): number {
   let from = 0;
   let to = state.doc.length;
@@ -99,17 +89,6 @@ function parsedThrough(state: EditorState): number {
     else to = middle - 1;
   }
   return from;
-}
-
-function mergeRanges(ranges: SourceRange[]): SourceRange[] {
-  ranges.sort((left, right) => left.from - right.from);
-  const merged: SourceRange[] = [];
-  for (const range of ranges) {
-    const last = merged[merged.length - 1];
-    if (last && range.from <= last.to) last.to = Math.max(last.to, range.to);
-    else merged.push({ ...range });
-  }
-  return merged;
 }
 
 /** Block replacements must be provided by a state field, not a view plugin.
@@ -147,42 +126,30 @@ export const mermaidPreviewField = StateField.define<MermaidPreviewState>({
     const parserReset =
       languageChanged ||
       (!transaction.docChanged && tree !== previous.tree && parsedTo < previous.parsedTo);
-    let blocks = parserReset
-      ? RangeSet.empty
-      : transaction.docChanged
-        ? previous.blocks.map(changes)
-        : previous.blocks;
-    let decorations = parserReset
-      ? Decoration.set([])
-      : transaction.docChanged
-        ? previous.decorations.map(changes)
-        : previous.decorations;
+    let blocks = parserReset ? RangeSet.empty : previous.blocks.map(changes);
+    let decorations = parserReset ? Decoration.none : previous.decorations.map(changes);
     const mappedParsedTo = changes.mapPos(previous.parsedTo);
-    const edits =
-      transaction.docChanged && !parserReset
-        ? changedRanges(transaction.startState, state, previous.tree, tree, changes)
-        : { ranges: [], structuralFrom: null };
-    const changed = edits.ranges;
-    if (parserReset) changed.push({ from: 0, to: parsedTo });
-    // A structural edit can change the interpretation of everything after an
-    // unfinished parse. Discard that tail rather than preserving stale widgets.
-    const staleTailFrom = parsedTo < mappedParsedTo ? edits.structuralFrom : null;
-    if (staleTailFrom !== null) changed.push({ from: staleTailFrom, to: mappedParsedTo });
-    if (
-      tree !== previous.tree &&
-      !transaction.docChanged &&
-      !parserReset &&
-      parsedTo > previous.parsedTo
-    )
+    let changed: SourceRange[] = [];
+    let validThrough = Math.max(parsedTo, mappedParsedTo);
+    if (parserReset) {
+      changed.push({ from: 0, to: parsedTo });
+      validThrough = parsedTo;
+    } else if (transaction.docChanged) {
+      const { ranges, structuralFrom } = changedRanges(transaction);
+      changed = ranges;
+      // A structural edit can change everything after an unfinished parse.
+      if (structuralFrom !== null && parsedTo < mappedParsedTo) {
+        changed.push({ from: structuralFrom, to: mappedParsedTo });
+        validThrough = parsedTo;
+      }
+    } else if (tree !== previous.tree && parsedTo > previous.parsedTo) {
       changed.push({ from: previous.parsedTo, to: parsedTo });
+    }
 
     for (const region of mergeRanges(changed)) {
       blocks = blocks.update({
-        filterFrom: region.from,
-        filterTo: region.to + 1,
-        filter: (from, to) => to < region.from || from > region.to,
+        ...replaceRegion(region),
         add: collectMermaidBlocks(state, tree, region.from, region.to, blocks),
-        sort: true,
       });
     }
 
@@ -198,17 +165,13 @@ export const mermaidPreviewField = StateField.define<MermaidPreviewState>({
     if (readOnlyChanged) refresh.push({ from: 0, to: state.doc.length });
     for (const region of mergeRanges(refresh)) {
       decorations = decorations.update({
-        filterFrom: region.from,
-        filterTo: region.to + 1,
-        filter: (from, to) => to < region.from || from > region.to,
+        ...replaceRegion(region),
         add: decorationsInRange(state, blocks, region, selectionIsIntentional),
-        sort: true,
       });
     }
     return {
       tree,
-      parsedTo:
-        parserReset || staleTailFrom !== null ? parsedTo : Math.max(parsedTo, mappedParsedTo),
+      parsedTo: validThrough,
       blocks,
       decorations,
       selectionIsIntentional,
@@ -216,111 +179,6 @@ export const mermaidPreviewField = StateField.define<MermaidPreviewState>({
   },
   provide: (field) => EditorView.decorations.from(field, (value) => value.decorations),
 });
-
-/** When the same leaf block survives the edit, only that block can change.
- * Structural edits use the affected list item when it survives, otherwise
- * fall back to the enclosing top-level Markdown block. */
-function stableLeafBlock(
-  tree: ReturnType<typeof syntaxTree>,
-  from: number,
-  to: number,
-): (SourceRange & { name: string }) | null {
-  let node: MermaidTreeNode | null = tree.resolveInner(from, 1);
-  while (node) {
-    if (
-      (node.name === 'FencedCode' || node.name === 'Paragraph') &&
-      node.from <= from &&
-      node.to >= to
-    )
-      return { from: node.from, to: node.to, name: node.name };
-    node = node.parent;
-  }
-  return null;
-}
-
-function enclosingListItem(
-  tree: ReturnType<typeof syntaxTree>,
-  from: number,
-  to: number,
-): SourceRange | null {
-  let node: MermaidTreeNode | null = tree.resolveInner(from, 1);
-  while (node) {
-    if (node.name === 'ListItem' && node.from <= from && node.to >= to)
-      return { from: node.from, to: node.to };
-    node = node.parent;
-  }
-  return null;
-}
-
-function changedTopLevelBlock(
-  state: EditorState,
-  tree: ReturnType<typeof syntaxTree>,
-  from: number,
-  to: number,
-): { from: number; to: number } {
-  const start = state.doc.lineAt(from).from;
-  const end = state.doc.lineAt(to).to;
-  let blockFrom = start;
-  let blockTo = end;
-  tree.iterate({
-    from: start,
-    to: end,
-    enter(node) {
-      if (node.node.parent?.parent !== null) return undefined;
-      blockFrom = Math.min(blockFrom, node.from);
-      blockTo = Math.max(blockTo, node.to);
-      return false;
-    },
-  });
-  return { from: blockFrom, to: blockTo };
-}
-
-function changedRanges(
-  oldState: EditorState,
-  state: EditorState,
-  oldTree: ReturnType<typeof syntaxTree>,
-  tree: ReturnType<typeof syntaxTree>,
-  changes: ChangeDesc,
-): { ranges: SourceRange[]; structuralFrom: number | null } {
-  const ranges: SourceRange[] = [];
-  let structuralFrom: number | null = null;
-  changes.iterChangedRanges((oldFrom, oldTo, newFrom, newTo) => {
-    const oldLeaf = stableLeafBlock(oldTree, oldFrom, oldTo);
-    const newLeaf = stableLeafBlock(tree, newFrom, newTo);
-    const stable =
-      oldLeaf !== null &&
-      newLeaf !== null &&
-      oldLeaf.name === newLeaf.name &&
-      changes.mapPos(oldLeaf.from, -1) === newLeaf.from &&
-      changes.mapPos(oldLeaf.to, 1) === newLeaf.to;
-    // A structural edit within a list item need not invalidate every sibling
-    // in a potentially enormous top-level list. The union of its old and new
-    // extent also covers an item split or a fence that absorbs later items.
-    const oldItem = stable ? null : enclosingListItem(oldTree, oldFrom, oldTo);
-    const newItem = stable ? null : enclosingListItem(tree, newFrom, newTo);
-    const sameItem =
-      oldItem !== null && newItem !== null && changes.mapPos(oldItem.from, -1) === newItem.from;
-    const oldBlock = stable
-      ? oldLeaf
-      : sameItem
-        ? oldItem
-        : changedTopLevelBlock(oldState, oldTree, oldFrom, oldTo);
-    const newBlock = stable
-      ? newLeaf
-      : sameItem
-        ? newItem
-        : changedTopLevelBlock(state, tree, newFrom, newTo);
-    const affected = {
-      from: Math.min(changes.mapPos(oldBlock.from, -1), newBlock.from),
-      to: Math.max(changes.mapPos(oldBlock.to, 1), newBlock.to),
-    };
-    if (!stable)
-      structuralFrom =
-        structuralFrom === null ? affected.from : Math.min(structuralFrom, affected.from);
-    ranges.push(affected);
-  });
-  return { ranges, structuralFrom };
-}
 
 function collectMermaidBlocks(
   state: EditorState,
